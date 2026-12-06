@@ -108,3 +108,9 @@ The first inline rear bitmap redesign exhausted the 128 KiB JavaScript heap in t
 The final archive (`60e92d46467a4bf1bba2751551801e64d7cf662f36193f1ec56adbb9eeb43e46`) has exactly the tested runtime, manifest and assets; only the final Setup copy differs from the full-suite archive. The exact final archive was separately installed over 0.1.11 in the emulator and preserved every nondefault setting. No Catalog submission was made.
 
 On the physical Bar, the final package launched into Clock, showed the expected Timer and Stopwatch screens twice each, and returned to Clock. The four Timer/Stopwatch transitions took 633–657 ms to a confirmed front screen. The front showed 38 consecutive one-second advances with no value skipped and a natural minute flip; the largest interval between matched settled frames was 1.599 seconds. Existing settings, saved timing data and unrelated apps were unchanged.
+
+## 1.0.0 Catalog candidate
+
+The locked dependency build reproduced every packaged file byte-for-byte. The exact installed package has SHA-256 `25dc6f0d4b4a227eb9ee54b0a9be5009c10c86575f20e53c9f85886fb4c1a97f`. Compared with the polished 0.1.12 archive, the embedded version is the only change to packaged files. Typecheck, 49 focused tests and 85 native checks passed on stock firmware 1.5.1/API 27.16.0. The native suite confirmed the 2.46-second Bahnhof cue and early dismissal; all 11 Catalog screenshots were refreshed from that exact build.
+
+The home Bar upgraded to this package without losing settings or the running stopwatch. At existing sound settings, a one-minute countdown showed its completion at 60.8 seconds in the remote sampling test, and the owner confirmed hearing the chime. Subsequent physical checks paused the stopwatch, reset it to zero, and returned to Clock. No unrelated apps or global sound settings changed. The package and native assets passed local Catalog checks; no submission or publication was made.
