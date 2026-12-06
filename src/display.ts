@@ -2,10 +2,11 @@ import type {device} from "@shared/device";
 import type {Theme} from "./preferences.ts";
 import type {FlipFrame} from "./flip.ts";
 import {Bitmap,fit,textWidth} from "./pixels.ts";
+import {graphiteFace,graphiteColors} from "./graphite.ts";
 export type Mode="Clock"|"Timer"|"Stopwatch";
 export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;day:string;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number};
 export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
-const colors:Record<Theme,string[]>={
+const colors:Record<Exclude<Theme,"graphite">,string[]>={
  classic:["#000000","#393A3D","#28292C","#F6E3BF","#D4A45B","#393A3D","#28292C","#141519","#17191C"],
  station:["#000000","#352410","#281C0C","#FFB633","#B97922","#352410","#281C0C","#110B05","#1B1005"],
  color:["#000000","#245357","#183F45","#F6E3BF","#EAB052","#76501E","#513411","#12252B","#142F32"]
@@ -46,17 +47,18 @@ export function frontLabel(s:Scene):string{
  return mode;
 }
 export function render(s:Scene):Elements{
- const front=new Bitmap(72,16);
+ const isGraphite=s.theme==="graphite"&&s.mode==="Clock"&&!s.status&&(!s.editor||s.editor==="GRAPHITE TWIN");
+ const front=isGraphite?graphiteFace(s.value,s.period):new Bitmap(72,16);
  const bottom=frontLabel(s);
  const h=bottom?10:16;
- drawCards(front,s.value,s.period,h);
- if(bottom){
+ if(!isGraphite)drawCards(front,s.value,s.period,h);
+ if(bottom&&!isGraphite){
   const v=fit(bottom,70);front.text(v,Math.max(1,Math.floor((72-textWidth(v))/2)),11,s.status==="DONE"?3:4);
  }
  const white="#FFFFFFFF",greyColor="#B8B8B8FF";
  const line=(id:string,text:string,y:number,align:"top_left"|"top_right"="top_left",x=3)=>({type:"text" as const,id,display:"back" as const,text:text.slice(0,32)||" ",font:"small" as const,x,y,align,color:greyColor,z_index:2});
  return [
-  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(colors[s.theme]),z_index:0},
+  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(isGraphite?graphiteColors:colors[s.theme==="graphite"?"classic":s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
   {type:"text",id:"rear-cards",display:"back",text:s.value.digits+(s.period?" "+s.period:""),font:"large",x:4,y:18,align:"top_left",color:white,z_index:1},
   {type:"text",id:"rear-mode",display:"back",text:s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},

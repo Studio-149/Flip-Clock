@@ -182,3 +182,16 @@ test("late whole-second HTTP replies do not rewind the millisecond clock face",(
  c.sync({epoch:116000,offset:120},15980);
  assert.equal(c.clockLocal(116030).hour,(initial.hour+1)%24);
 });
+
+test("Graphite flips both digits of the changing pair, leaving hours still and seconds on rear",()=>{
+ const f=new Flipper(),key="Clock|graphite|changed|normal|seconds";
+ f.update("01:48:59",key,"changed","normal",0,true);f.update("01:49:00",key,"changed","normal",1000,true);
+ const scene={mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+ const frame=render({...scene,value:f.frame(1260)});
+ const part=(element,x,w)=>element.data.split("\n").slice(-16).map(s=>s.slice(x,x+w));
+ const settled=render({...scene,value:f.frame(1500)});
+ assert.deepEqual(part(frame[0],4,31),part(settled[0],4,31));
+ assert.notDeepEqual(part(frame[0],42,8),part(settled[0],42,8),"the unchanged 4 folds with the 9");
+ assert.equal(frame.find(e=>e.id==="rear-cards").text,"01:49:00");
+ assert.equal(settled[0].data,render({...scene,value:{digits:"01:49:28",phases:[],moving:false}})[0].data);
+});

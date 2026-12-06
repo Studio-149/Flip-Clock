@@ -36,3 +36,7 @@ No final design changes, additional event features, or release publication are i
 ## Physical playtest decision, 6 December 2026
 
 Use an upward hinge for Classic Flip and Board Flip in Clock mode. The old lower flap lifts, leaving the old top over the new bottom; then the new top opens upward. Reserve that motion for changed minutes and hours (Board Flip still moves the whole hour/minute row). Mechanical Roll remains a distinct style. The seconds stay immediate after the animated-seconds hardware trial stalled. Timer and Stopwatch control and motion behavior are unchanged.
+
+## Graphite Twin playtest
+
+Graphite Twin is an optional Clock face with one hours card and one minutes card, each spanning two digits. On ordinary minute changes the two digits share one physical-looking flap; the hours stay still. Clock seconds and date, when enabled, go on the rear for this face. The other Clock faces and duration modes remain available. Try it without changing your default: Clock OK, turn to Graphite Twin, OK to select. Set it in Setup only if you want it to persist.

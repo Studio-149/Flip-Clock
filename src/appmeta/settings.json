@@ -10,7 +10,7 @@
         "theme": {
           "type": "enum",
           "label": "Theme",
-          "description": "Both screens. The rear remains grayscale.",
+          "description": "Graphite Twin gives Clock two front cards. Its seconds and optional date are shown on the rear only.",
           "default": "classic",
           "options": [
             {
@@ -24,6 +24,10 @@
             {
               "value": "color",
               "label": "Color Tiles"
+            },
+            {
+              "value": "graphite",
+              "label": "Graphite Twin"
             }
           ]
         }

@@ -175,6 +175,31 @@ try{
  check(sawHinge,"hour rollover shows original bottom-up leaf with seconds already at :00");
  check(sawFinal,"hour rollover lands cleanly on 10:00 without a stale flap");
  await key("back");check(await until(async()=>await launcher()===null),"hour rollover fixture exits to launcher");
+ // Test the optional face and its paired leaf on the disposable device only.
+ p=await setting({theme:"graphite"});
+ await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T01:48:51"+currentOffset),"POST");
+ await cli("app","run",id);
+ const graphite={theme:"graphite"};
+ check(await until(async()=>(await screen()).equals(front(graphite,"01:48:59")),6500),"Graphite Twin draws its paired cards with no front seconds");
+ const g=new Flipper(),gkey="Clock|graphite|changed|normal|seconds";
+ g.update("01:48:59",gkey,"changed","normal",0,true);g.update("01:49:00",gkey,"changed","normal",1000,true);
+ const graphitePhases=[front(graphite,g.frame(1080)),front(graphite,g.frame(1250))];
+ let graphiteFlap=false,graphiteSettled=false;
+ const graphiteBy=Date.now()+8500;
+ while(Date.now()<graphiteBy){
+  const img=await screen();
+  if(graphitePhases.some(phase=>phase.equals(img))){
+   if(!graphiteFlap)await writeFile(join(out,"09-graphite-paired-flap-front.png"),encodeScreenPng("front",img));
+   graphiteFlap=true;
+  }
+  if(img.equals(front(graphite,"01:49:00"))){graphiteSettled=true;if(graphiteFlap)break;}
+  await wait(32);
+ }
+ check(graphiteFlap&&graphiteSettled,"48 to 49 flips one shared minute card and settles");
+ const rearBefore=await screen(1);const frontBefore=await screen();await wait(1250);
+ check(!(await screen(1)).equals(rearBefore)&&(await screen()).equals(frontBefore),"seconds continue on the rear while the Graphite front stays still");
+ await shot("10-graphite-clock");
+ await key("back");check(await until(async()=>await launcher()===null),"Graphite preview exits to launcher");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){
