@@ -2,7 +2,7 @@
 
 A little mechanical clock for your desk. Three modes and a satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.8 development playtest. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.9 development build. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
@@ -11,10 +11,10 @@ Independent, offline BUSY Bar application by Studio 149. **Version 0.1.8 develop
 ## Features and playtest
 
 - Clock, Timer and Stopwatch use flip cards on the front, with plain native digits on the rear for speed. In Clock mode the seconds always go straight to the new digit. Classic Flip and Board Flip turn minute and hour cards upward around the middle seam. The clock has optional seconds (on by default) and an optional date; durations have no date.
-- Three Clock faces: Graphite Twin, Ivory Counter, and Night Station. Each supports time only, time with seconds, time with date, or time with both. Seconds and date stay on the rear by default. In Setup → Clock & date, choose Seconds display → Front and rear and/or Show date → Both displays. The front date is short, and retains your chosen day/month order; the rear keeps the full date. Timer and Stopwatch retain their separate Classic-style displays.
+- Three Clock faces: Graphite Twin, Ivory Counter, and Night Station. Each supports time only, time with seconds, time with date, or time with both. Seconds and date stay on the rear by default. In Setup → Clock & date, choose Seconds display → Front and rear and/or Show date → Front and rear. The front date is short, and retains your chosen day/month order; the rear keeps the full date. Timer and Stopwatch retain their separate Classic-style displays.
 - Clock supports 12-hour AM/PM and 24-hour time, independent date order/year formats and day/month languages. The default proposal is 24-hour, DD.MM.YYYY, rear date and English.
 - Timer: presets and custom hours/minutes/seconds. Stopwatch: start, pause and reset, no laps. Independent timing state; switching views does not stop either.
-- Always opens in Clock mode; restore saved timing state. No calendar, remote account, relay or background alarm promise.
+- Always opens in Clock mode; restore saved timing state. A countdown that expires while the app is closed displays a single silent completion when you reopen it. There is no calendar countdown, remote account, relay, or background alarm.
 - Optional original mechanical audio, completion cue and quiet hours; silent by default. Button assignments remain subject to physical testing.
 - Original 01:49 launcher art is a nod to Studio 149. The actual 8x8 icon stacks the two digit pairs to keep them recognizable; the 11x11 rear uses grayscale.
 

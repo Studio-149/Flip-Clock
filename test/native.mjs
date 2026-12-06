@@ -232,6 +232,23 @@ try{
  check(await until(()=>clockMatches(p),6500),"all front fields plus AM/PM fit on the native display");
  await shot("12-clock-all-fields");
  await key("back");check(await until(async()=>await launcher()===null),"three-face fixture returns to launcher");
+ // Use ordinary controls for the offline finish. Advance only the disposable
+ // emulator's RTC after Back really exits, to avoid flaky wall-time sleeps.
+ await cli("app","run",id);
+ check(await until(()=>clockMatches(p),6500),"reopen before countdown persistence check");
+ await key("up");
+ check(await until(()=>durationMatch("Timer","DONE",["00:00"])),"previous countdown state is retained");
+ await key("start");
+ check(await until(()=>durationMatch("Timer","RUNNING",Array.from({length:10},(_,i)=>durationText((i+1)*1000)))),"Start re-arms a finished countdown");
+ await key("back");check(await until(async()=>await launcher()===null),"exit an actively running countdown");
+ const closed=parseTimestamp((await(await req("/api/time")).json()).timestamp);
+ assert.ok(closed);
+ const future=new Date(closed.epoch+25000).toISOString().replace(/\.\d+Z$/,"Z");
+ await req("/api/time/timestamp?timestamp="+encodeURIComponent(future),"POST");
+ await cli("app","run",id);
+ check(await until(()=>durationMatch("Timer","DONE",["00:00"]),7500),"expired timer shows completion on reopening");
+ check(await until(()=>clockMatches(p),12000),"expired timer then returns to native Clock");
+ await key("back");check(await until(async()=>await launcher()===null),"completion fixture exits");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

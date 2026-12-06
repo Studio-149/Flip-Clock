@@ -38,7 +38,7 @@ test("all numeric date formats and six localized label sets",()=>{
 });
 test("native grouped settings, independent localization and fail-safe quiet hours",()=>{
  const p=preferences({appearance:{theme:"color"},clock:{time_format:"12h",show_seconds:false,date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"},animation:{style:"roll",speed:"fast"},sound:{clicks:true,quiet_start:"22:00:00",quiet_end:"07:00:00"}});
- assert.equal(p.theme,"ivory");assert.equal(p.style,"roll");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
+ assert.equal(p.theme,"ivory");assert.equal(p.style,"changed");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
  assert.equal(p.seconds,false);assert.equal(p.hour12,true);assert.equal(p.placement,"both");
  assert.equal(quietAt(p,21*60),false);assert.equal(quietAt(p,22*60),true);assert.equal(quietAt(p,60),true);assert.equal(quietAt(p,7*60),false);
  assert.equal(quietAt(p,null),true);assert.equal(quietAt({...p,quietStart:0,quietEnd:0},120),true);
@@ -303,4 +303,27 @@ test("front details render as unlabelled numerals, with taller seconds if alone"
   assert.deepEqual(rows(both),[2,3,4,5,6,9,10,11,12,13]);
   for(const bitmap of [digits,date,both])assert.ok(bitmap.every(row=>row.length===72));
  }
+});
+
+test("unknown saved wall time pauses active timers rather than counting down since 1970",()=>{
+ const t=fresh();t.timer=toggle(t.timer,0,true,t.duration);t.watch=toggle(t.watch,0,false);
+ const broken=snapshot(t,2400,0);
+ const d=restore(broken,3000,Date.UTC(2026,11,6));
+ assert.equal(d.timings.timer.state,"paused");assert.equal(d.timings.watch.state,"paused");
+ assert.equal(d.uncertain,true);assert.equal(d.completed,false);
+});
+
+test("instrument rear preserves contextual help instead of hiding feedback",()=>{
+ const e=render({mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"TURN FOR TIMER",other:"",value:{digits:"01:49:07",phases:[],moving:false}});
+ assert.equal(e.find(x=>x.id==="rear-footer").text,"TURN FOR TIMER");
+});
+
+test("an offline completion is reported once after storing the recovered timer",()=>{
+ const t=fresh(),epoch=Date.UTC(2026,11,6,9,0);
+ setDuration(t,10000,0);t.timer=toggle(t.timer,0,true,t.duration);
+ const before=snapshot(t,1000,epoch);
+ const expired=restore(before,100,epoch+15000);
+ assert.ok(expired.completed);assert.deepEqual(expired.timings.timer,{state:"done",value:0,anchor:100});
+ const next=restore(snapshot(expired.timings,200,epoch+15100),100,epoch+25000);
+ assert.equal(next.timings.timer.state,"done");assert.equal(next.completed,false);
 });

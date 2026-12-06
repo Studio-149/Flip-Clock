@@ -18,7 +18,7 @@ test("grouped planned settings and independent format choices",()=>{
  assert.ok(c.date_format.options.some(x=>x.value==="MM/DD/YY"));
  assert.equal(c.date_language.options.length,6);
  assert.deepEqual(f.appearance.fields.theme.options.map(x=>x.value),["graphite","ivory","night"]);
- assert.deepEqual(a.style.options.map(x=>x.value),["changed","board","roll","off"]);
+ assert.deepEqual(a.style.options.map(x=>x.value),["changed","board","off"]);
  for(const k of ["clicks","second_clicks","completion"])assert.equal(so[k].default,false);
 });
 test("native original launcher PNG dimensions, 8-bit RGBA",()=>{

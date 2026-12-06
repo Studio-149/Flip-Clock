@@ -1,0 +1,36 @@
+# Template only. Use the complete reviewed SHA when preparing a Catalog PR.
+sourcecode:
+  type: git
+  location:
+    origin: https://github.com/Studio-149/Flip-Clock.git
+    commit_sha: REVIEWED_COMMIT_SHA
+category: clocks
+short_description: A split-flap clock with three faces, a countdown timer, and a stopwatch.
+description: |
+  Flip Clock brings a little mechanical desk clock to the BUSY Bar. The hours and minutes sit on two paired leaves. Clock seconds update directly instead of flipping every second.
+
+  Choose Graphite Twin, Ivory Counter, or Night Station. Keep the front quiet or add seconds, a short date, or both. The rear can show the full date and the seconds. Both 12-hour and 24-hour time are available.
+
+  Turn the wheel to switch to Timer or Stopwatch. Set a timer from a preset or enter hours, minutes, and seconds. Timer and Stopwatch run independently while the app is open. If a countdown expires while the app is closed, you see its completion when you reopen it; it cannot ring in the background.
+
+  Flip Clock works offline and stores timing state only on the Bar. Flip clicks and a timer completion sound are optional.
+controls:
+  start: Start or pause the selected Timer or Stopwatch. A finished Timer can be started again.
+  encoder: Turn to change mode. In a picker, turn to browse faces, presets, or adjust a duration.
+  ok: Clock opens the face picker. Timer opens duration options when stopped. Stopwatch resets when paused.
+  back: Cancel a picker or exit. While the completion screen is showing, the first press dismisses it.
+changelog: |
+  First Catalog version: three Clock faces, optional seconds and date, a countdown timer, and a stopwatch.
+screenshots:
+  - screenshots/catalog/front-01-graphite.png
+  - screenshots/catalog/front-02-flap.png
+  - screenshots/catalog/front-03-ivory.png
+  - screenshots/catalog/front-04-night.png
+  - screenshots/catalog/front-05-seconds-date.png
+  - screenshots/catalog/front-06-timer.png
+  - screenshots/catalog/front-07-completion.png
+  - screenshots/catalog/front-08-stopwatch.png
+back_screenshots:
+  - screenshots/catalog/back-01-clock.png
+  - screenshots/catalog/back-02-timer.png
+  - screenshots/catalog/back-03-stopwatch.png

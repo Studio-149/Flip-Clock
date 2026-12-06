@@ -9,8 +9,8 @@
       "fields": {
         "theme": {
           "type": "enum",
-          "label": "Theme",
-          "description": "Theme for the front Clock display. Timer and Stopwatch use their own matching layout.",
+          "label": "Clock face",
+          "description": "Choose the clock's front face. Timer and Stopwatch use their own layout.",
           "default": "graphite",
           "options": [
             {
@@ -52,14 +52,14 @@
         },
         "show_seconds": {
           "type": "boolean",
-          "label": "Both: Show clock seconds",
-          "description": "Show running seconds on the rear, and on the front if enabled below.",
+          "label": "Show seconds",
+          "description": "Turn seconds on or off. Seconds display chooses which screens show them.",
           "default": true
         },
         "seconds_placement": {
           "type": "enum",
           "label": "Seconds display",
-          "description": "When Show seconds is on, choose where to show it.",
+          "description": "Applies when Show seconds is on.",
           "default": "rear",
           "options": [
             {
@@ -75,7 +75,7 @@
         "date_placement": {
           "type": "enum",
           "label": "Show date",
-          "description": "The rear shows the full date. Front and rear adds a short date to the front.",
+          "description": "The rear shows the full date. Choose Front and rear to add a short date to the front.",
           "default": "rear",
           "options": [
             {
@@ -88,7 +88,7 @@
             },
             {
               "value": "both",
-              "label": "Both displays"
+              "label": "Front and rear"
             }
           ]
         },
@@ -173,25 +173,21 @@
     "animation": {
       "type": "group",
       "label": "Animation",
-      "description": "Choose a motion style independently of the theme.",
+      "description": "Choose how the cards turn. Clock seconds always update directly.",
       "fields": {
         "style": {
           "type": "enum",
-          "label": "Flip style",
-          "description": "Clock seconds update directly. Classic Flip and Board Flip animate the minute and hour cards.",
+          "label": "Card motion",
+          "description": "Changed cards only, the full board, or no motion.",
           "default": "changed",
           "options": [
             {
               "value": "changed",
-              "label": "Classic Flip"
+              "label": "Changed cards"
             },
             {
               "value": "board",
-              "label": "Board Flip"
-            },
-            {
-              "value": "roll",
-              "label": "Mechanical Roll"
+              "label": "Full board"
             },
             {
               "value": "off",
@@ -202,7 +198,7 @@
         "speed": {
           "type": "enum",
           "label": "Flip speed",
-          "description": "Physical speed and frame pacing are refined during playtesting.",
+          "description": "Sets the pace of the flip when card motion is on.",
           "default": "normal",
           "options": [
             {
@@ -228,20 +224,20 @@
       "fields": {
         "clicks": {
           "type": "boolean",
-          "label": "Mechanical click",
-          "description": "Play a brief original flip sound on major flips.",
+          "label": "Flip clicks",
+          "description": "Play a short sound on flips. Off by default.",
           "default": false
         },
         "second_clicks": {
           "type": "boolean",
-          "label": "Click every second",
-          "description": "Only if mechanical click is enabled.",
+          "label": "Tick every second",
+          "description": "Requires Flip clicks. Clock seconds must be enabled.",
           "default": false
         },
         "completion": {
           "type": "boolean",
           "label": "Timer completion sound",
-          "description": "Play a short sound on completion while Flip Clock is active.",
+          "description": "Plays when the timer completes with Flip Clock open. It is not a background alarm.",
           "default": false
         },
         "quiet_hours": {

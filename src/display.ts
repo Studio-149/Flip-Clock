@@ -72,6 +72,6 @@ export function render(s:Scene):Elements{
   line("rear-seconds-label",rearSeconds?"SEC":"",42,"top_right",144),
   line("rear-detail",s.detail||s.date,49),
   line("rear-day",s.day||s.status,59),
-  line("rear-footer",rich&&!s.editor?"TURN: MODE   OK: FACE":s.footer,70)
+  line("rear-footer",s.footer,70)
  ];
 }

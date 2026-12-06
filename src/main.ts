@@ -1,6 +1,6 @@
 import {device} from "@shared/device";
 import manifest from "./appmeta/manifest.json";
-import {defaults,preferences,quietAt,faceThemes,faceNames,isInstrumentTheme} from "./preferences.ts";
+import {defaults,preferences,quietAt,faceThemes,faceNames} from "./preferences.ts";
 import type {Preferences,Theme} from "./preferences.ts";
 import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,shortDateText,dayMonth,durationText} from "./time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets} from "./timing.ts";
@@ -24,7 +24,7 @@ function main():void{
  const inform=(s:string,n:number)=>{notice=s;noticeUntil=n+2400;};
  function save(n:number){
   if(!loaded)return;
-  try{localStorage.setItem(stateKey,JSON.stringify(snapshot(timing,n,wall.now(n)??0)));}catch{inform("SAVE FAILED",n);}
+  try{localStorage.setItem(stateKey,JSON.stringify(snapshot(timing,n,wallReadOk?Date.now():0)));}catch{inform("SAVE FAILED",n);}
  }
  function allowed(n:number){const d=wall.local(n);return !quietAt(p,d?d.hour*60+d.minute:null);}
  function silence(){
@@ -40,7 +40,7 @@ function main():void{
  function load(n:number,epoch:number|null){
   if(loaded)return;
   const restored=restore(rawSaved,n,epoch);timing=restored.timings;rawSaved=null;loaded=true;
-  if(restored.completed)inform("TIMER FINISHED",n);
+  if(restored.completed){doneUntil=n+3500;flip.reset();}
   if(restored.uncertain)inform("RESTORE PAUSED",n);
   // Record the recovered state so the same offline completion isn't repeated.
   if(restored.completed||restored.uncertain)save(n);
@@ -57,7 +57,7 @@ function main():void{
     const v=await r.json() as {timestamp?:unknown},sample=parseTimestamp(v.timestamp);
     if(!sample)throw Error("time");
     if(!running)return;
-    const at=now();wall.sync(sample,at);wallReadOk=true;load(at,sample.epoch);
+    const at=now();wall.sync(sample,at);wallReadOk=true;load(at,Date.now());
    }else{
     nextSettings=n+5000;
     const r=await device.AppsSettingsGet({app_id:manifest.id},{timeout:1600});
@@ -101,9 +101,9 @@ function main():void{
     if(p.placement!=="off"){date=dateText(d,p.date);shortDate=shortDateText(d,p.date);day=dayMonth(d,p.language);}
    }else value=p.seconds?"--:--:--":"--:--";
    status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
-   detail=status||date;footer="TURN MODE / OK THEME";
+   detail=status||date;footer="TURN: MODE   OK: FACE";
   }else if(current==="Timer"){
-   value=durationText(timer,true);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer="START/PAUSE / OK SET";
+   value=durationText(timer,true);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer=timing.timer.state==="running"?"START PAUSE":"START / OK DURATION";
   }else{
    value=durationText(watch);status=timing.watch.state.toUpperCase();detail="STOPWATCH "+status;footer=timing.watch.state==="running"?"START PAUSE":"START / OK RESET";
   }
@@ -112,7 +112,7 @@ function main():void{
    theme=themes[edit.index];editor=faceNames[theme];detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
   }else if(edit?.kind==="preset"&&doneUntil<=n){
    const sec=presets[edit.index];value=durationText(sec===undefined?timing.duration:sec*1000,true);
-   editor=edit.index===presets.length?"CUSTOM":edit.index===presets.length+1?"RE-ARM":"PRESET "+String(edit.index+1);
+   editor=edit.index===presets.length?"CUSTOM":edit.index===presets.length+1?"LAST TIMER":"PRESET "+String(edit.index+1);
    detail=editor;day="TURN / OK SELECT";footer="BACK CANCEL";
   }else if(edit?.kind==="custom"&&doneUntil<=n){
    const sec=durationValue(edit.parts);value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
@@ -121,13 +121,13 @@ function main():void{
   }
   if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
   if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
-  const style=edit||drawMs>(current==="Clock"?520:380)?"off":current==="Clock"&&isInstrumentTheme(theme)&&p.style==="roll"?"changed":p.style;
+  const style=edit||drawMs>(current==="Clock"?520:380)?"off":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
   // Showing each new second outranks decorative intermediate frames.
   const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
   const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,current==="Clock");
-  if(!edit&&changed&&style!=="off"&&p.clicks&&(major||p.secondClicks)&&doneUntil<=n)cue("flip",n);
+  if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)cue("flip",n);
   return {mode:current,value:flip.frame(n),theme,period,date,day,shortDate,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
  }
  function paint(){

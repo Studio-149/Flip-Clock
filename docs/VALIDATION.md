@@ -78,3 +78,9 @@ The exact archive (`8cb6a5f8b98df8d9d3fe6c44b3818e27f69046f18530c0064c9bbd7ec865
 ## 0.1.8 unlabelled front readouts
 
 The exact archive (`8d062ec5395138670fa5a08ff35cf260670bc73f55e07a2a817caae486afb9e6`) passed typecheck, 29 focused tests, the package build and 45 stock emulator checks. New pixel assertions cover the full height of the seconds-only digits, the short date by itself, and the separated rows with both. The three face previews matched on hardware; Timer and Stopwatch transitions took 582 and 596 ms in the remote input-to-front test. No settings, timing data or unrelated apps were changed. The front gallery shows the revised renderer; the original rear captions remain available.
+
+## 0.1.9 readiness pass
+
+The exact installed archive (`26620ecc595d382f2642804772f10c574682e0f501a091b8a54586eb5d536eac`) passed typecheck, 32 focused tests, the package build and 52 stock firmware 1.5.1 emulator checks. The native suite exercises starting, pausing, relaunching and independent modes; a countdown left running before exit showed completion after reopening past zero, then returned to the clock. The unit test verifies that storing the recovered timer prevents a repeat completion. On the physical Bar, all three previews matched, Clock Start help appeared and cleared, and Timer and Stopwatch navigation took 718/465 ms in the remote input-to-front test. No settings, timing data or unrelated apps were changed.
+
+Native Catalog media and a manifest template are under [Catalog preparation](catalog/README.md). The gallery remains a repository presentation, not an uploaded Catalog screenshot. No PR was filed and no terms were accepted.

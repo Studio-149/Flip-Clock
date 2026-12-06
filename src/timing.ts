@@ -48,7 +48,7 @@ export function restore(raw:unknown,now:number,epoch:number|null):{timings:Timin
  if(s.version!==1||!validNumber(s.epoch,0,4102444800000)||!validNumber(s.duration,1000,MAX_MS)||!validSession(s.timer)||!validSession(s.watch))return fallback;
  if((s.timer.state==="done"&&s.timer.value!==0)||(s.watch.state==="ready"&&s.watch.value!==0)||(s.watch.state==="done"&&s.watch.value!==MAX_MS)||(s.timer.state==="ready"&&s.timer.value!==s.duration))return fallback;
  // Unknown/backwards time is not evidence that a session elapsed.
- const delta=epoch===null?NaN:epoch-s.epoch,usable=Number.isFinite(delta)&&delta>=0&&delta<=366*86400000;
+ const delta=epoch===null||s.epoch===0?NaN:epoch-s.epoch,usable=Number.isFinite(delta)&&delta>=0&&delta<=366*86400000;
  const active=s.timer.state==="running"||s.watch.state==="running";
  function one(v:Snapshot["timer"],down:boolean):Session{
   if(v.state!=="running")return {state:v.state,value:v.value,anchor:now};

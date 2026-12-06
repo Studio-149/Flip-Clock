@@ -21,7 +21,7 @@ function minutes(x:unknown,d:number):number{
 }
 export function preferences(raw:unknown):Preferences{
  const r=obj(raw),a=obj(r.appearance),c=obj(r.clock),an=obj(r.animation),s=obj(r.sound);
- return {theme:pick(a.theme,faceThemes,a.theme==="color"?"ivory":a.theme==="station"?"night":"graphite"),style:pick(an.style,["changed","board","roll","off"],"changed"),speed:pick(an.speed,["slow","normal","fast"],"normal"),
+ return {theme:pick(a.theme,faceThemes,a.theme==="color"?"ivory":a.theme==="station"?"night":"graphite"),style:pick(an.style,["changed","board","off"],"changed"),speed:pick(an.speed,["slow","normal","fast"],"normal"),
  hour12:c.time_format==="12h",seconds:bool(c.show_seconds,true),secondsPlacement:pick(c.seconds_placement,["rear","both"],"rear"),placement:pick(c.date_placement,["off","rear","both"],"rear"),date:pick(c.date_format,dateFormats,"DD.MM.YYYY"),language:pick(c.date_language,["en","de","tr","fr","es","it"],"en"),
  clicks:bool(s.clicks,false),secondClicks:bool(s.second_clicks,false),completion:bool(s.completion,false),quiet:bool(s.quiet_hours,true),quietStart:minutes(s.quiet_start,defaults.quietStart),quietEnd:minutes(s.quiet_end,defaults.quietEnd)};
 }
