@@ -1,0 +1,250 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "appearance": {
+      "type": "group",
+      "label": "Appearance",
+      "description": "Select the visual style for all three modes.",
+      "fields": {
+        "theme": {
+          "type": "enum",
+          "label": "Theme",
+          "description": "Both screens. The rear remains grayscale.",
+          "default": "classic",
+          "options": [
+            {
+              "value": "classic",
+              "label": "Classic Flip"
+            },
+            {
+              "value": "station",
+              "label": "Station Board"
+            },
+            {
+              "value": "color",
+              "label": "Color Tiles"
+            }
+          ]
+        }
+      }
+    },
+    "clock": {
+      "type": "group",
+      "label": "Clock & date",
+      "description": "Only Clock mode; timer and stopwatch always show elapsed or remaining seconds.",
+      "fields": {
+        "time_format": {
+          "type": "enum",
+          "label": "Time format",
+          "description": "Display local time using the Bar's time zone.",
+          "default": "24h",
+          "options": [
+            {
+              "value": "24h",
+              "label": "24-hour"
+            },
+            {
+              "value": "12h",
+              "label": "12-hour AM/PM"
+            }
+          ]
+        },
+        "show_seconds": {
+          "type": "boolean",
+          "label": "Both: Show clock seconds",
+          "description": "Show seconds in Clock mode.",
+          "default": true
+        },
+        "date_placement": {
+          "type": "enum",
+          "label": "Show date",
+          "description": "Clock mode only.",
+          "default": "rear",
+          "options": [
+            {
+              "value": "off",
+              "label": "Off"
+            },
+            {
+              "value": "rear",
+              "label": "Rear only"
+            },
+            {
+              "value": "both",
+              "label": "Both displays"
+            }
+          ]
+        },
+        "date_format": {
+          "type": "enum",
+          "label": "Date format",
+          "description": "Independent of day and month language.",
+          "default": "DD.MM.YYYY",
+          "options": [
+            {
+              "value": "DD.MM.YYYY",
+              "label": "DD.MM.YYYY"
+            },
+            {
+              "value": "DD/MM/YYYY",
+              "label": "DD/MM/YYYY"
+            },
+            {
+              "value": "MM/DD/YYYY",
+              "label": "MM/DD/YYYY"
+            },
+            {
+              "value": "MM/DD/YY",
+              "label": "MM/DD/YY"
+            },
+            {
+              "value": "DD/MM/YY",
+              "label": "DD/MM/YY"
+            },
+            {
+              "value": "YYYY-MM-DD",
+              "label": "YYYY-MM-DD"
+            },
+            {
+              "value": "DD MM YYYY",
+              "label": "DD MM YYYY"
+            },
+            {
+              "value": "MM DD YYYY",
+              "label": "MM DD YYYY"
+            },
+            {
+              "value": "MM DD YY",
+              "label": "MM DD YY"
+            }
+          ]
+        },
+        "date_language": {
+          "type": "enum",
+          "label": "Day and month language",
+          "description": "Weekday and month labels; numeric order is selected separately.",
+          "default": "en",
+          "options": [
+            {
+              "value": "en",
+              "label": "English"
+            },
+            {
+              "value": "de",
+              "label": "Deutsch"
+            },
+            {
+              "value": "tr",
+              "label": "Turkce"
+            },
+            {
+              "value": "fr",
+              "label": "Francais"
+            },
+            {
+              "value": "es",
+              "label": "Espanol"
+            },
+            {
+              "value": "it",
+              "label": "Italiano"
+            }
+          ]
+        }
+      }
+    },
+    "animation": {
+      "type": "group",
+      "label": "Animation",
+      "description": "Choose a motion style independently of the theme.",
+      "fields": {
+        "style": {
+          "type": "enum",
+          "label": "Flip style",
+          "description": "Seconds use a short flip; no animation can delay the displayed time.",
+          "default": "changed",
+          "options": [
+            {
+              "value": "changed",
+              "label": "Classic Flip"
+            },
+            {
+              "value": "board",
+              "label": "Board Flip"
+            },
+            {
+              "value": "roll",
+              "label": "Mechanical Roll"
+            },
+            {
+              "value": "off",
+              "label": "Off"
+            }
+          ]
+        },
+        "speed": {
+          "type": "enum",
+          "label": "Flip speed",
+          "description": "Physical speed and frame pacing are refined during playtesting.",
+          "default": "normal",
+          "options": [
+            {
+              "value": "slow",
+              "label": "Slow"
+            },
+            {
+              "value": "normal",
+              "label": "Normal"
+            },
+            {
+              "value": "fast",
+              "label": "Fast"
+            }
+          ]
+        }
+      }
+    },
+    "sound": {
+      "type": "group",
+      "label": "Sound",
+      "description": "Optional local mechanical sounds; never change the Bar's system volume.",
+      "fields": {
+        "clicks": {
+          "type": "boolean",
+          "label": "Mechanical click",
+          "description": "Play a brief original flip sound on major flips.",
+          "default": false
+        },
+        "second_clicks": {
+          "type": "boolean",
+          "label": "Click every second",
+          "description": "Only if mechanical click is enabled.",
+          "default": false
+        },
+        "completion": {
+          "type": "boolean",
+          "label": "Timer completion sound",
+          "description": "Play a short sound on completion while Flip Clock is active.",
+          "default": false
+        },
+        "quiet_hours": {
+          "type": "boolean",
+          "label": "Quiet hours",
+          "description": "Mute app sounds during the configured local-time interval.",
+          "default": true
+        },
+        "quiet_start": {
+          "type": "time",
+          "label": "Quiet hours start",
+          "default": "22:00:00"
+        },
+        "quiet_end": {
+          "type": "time",
+          "label": "Quiet hours end",
+          "default": "07:00:00"
+        }
+      }
+    }
+  }
+}

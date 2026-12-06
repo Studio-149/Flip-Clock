@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.busy-artifacts/
+.busy-test/
+coverage/
+*.tgz
+.env
+.env.*
+*.log
+.DS_Store

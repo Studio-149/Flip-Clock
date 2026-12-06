@@ -1,0 +1,34 @@
+# Product decisions — 6 December 2026
+
+This is the canonical decision record from Berkay's Studio 149 design discussion. The earlier Minute Board name and event-countdown concept are superseded. No product implementation or contest submission is authorized by this preparation alone.
+
+## Confirmed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Identity | Flip Clock; Studio-149/Flip-Clock; proposed ID dev.studio149.flipclock; MIT; Clock & Time |
+| Original art | Use 01:49 as the Studio 149 signature in the launcher icon and illustrative preview; never freeze real clock time at this value |
+| Modes | Clock, Timer, Stopwatch; no separate Date or event countdown mode |
+| Themes | All three: Classic Flip (warm ivory/charcoal), Station Board (amber), Color Tiles (muted teal/amber) |
+| Animation | All three selectable styles (changed digits, whole hour/minute board, mechanical intermediate roll); Off and speed settings also included |
+| Clock seconds | Optional, on by default |
+| Date | Optional, configurable in Clock only; no date in Timer or Stopwatch |
+| Time/date localization | 12-hour AM/PM or 24-hour; configurable date formats including day-first/month-first and short/full year |
+| Duration display | Animated flip cards just like Clock; adaptive MM:SS under one hour, HH:MM:SS at or over one hour |
+| Timer duration | Presets plus custom hours/minutes/seconds; top Start/Pause controls timing |
+| Stopwatch | Simple start/pause/reset, no lap times |
+| Concurrent operation | Timer and stopwatch run independently, including while viewing another mode |
+| Launch | Always Clock, even if an earlier timing session is restored |
+| Sound | Optional mechanical sound with quiet hours |
+| Data | Fully offline; no calendar/event source, credentials, companion or external backend |
+| Controls | Must be tested physically before final mapping is locked |
+
+## Proposed defaults and details for first implementation
+
+These are practical choices made during design, not additional user approvals: 24-hour default, Clock date placement Off/Rear/Both (Rear default), DD.MM.YYYY default with numeric variants, English default and compact EN/DE/TR/FR/ES/IT labels; locale for day/month text independent of order. Use the Bar's own timezone. Keep native menus English for first release unless broader localization is selected; do not imply translated entire app.
+
+Classic theme and changed-digit style, normal animation speed; sound, per-second clicks and completion audio off. Quiet hours proposed 22:00–07:00, crossing midnight; test equal start/end semantics (proposed full-day mute). Timer presets 1, 5, 10, 15, 25, 30, 60 min, last selected duration remembered; duration ceiling provisionally 99:59:59. Timers may be restored from a validated timestamp/state snapshot; report completion on reopening, do not claim alarms run while closed. Stopwatch runs from an elapsed/time-anchor snapshot. Define and test handling of invalid or moved device time. Completion while open interrupts the current mode briefly with a non-destructive alert; optional sound only outside quiet hours.
+
+Provisional controls: wheel cycles modes; Start/Pause starts or pauses only the selected timing mode; Clock OK opens theme picker; Timer OK opens presets/custom duration and reset/re-arm choices; Stopwatch OK resets only when paused (or stopped). Back cancels editing first, otherwise exits. During duration editing wheel changes the current field, OK advances/confirms; prototype fast adjustment and cancellation. Avoid changing another running mode. Test alternative mappings on the Bar; update docs and eventual catalog controls to actual behavior.
+
+No final design changes, additional event features, or release publication are implied. Keep earlier concept renderings as visual inspiration, not native screenshots.
