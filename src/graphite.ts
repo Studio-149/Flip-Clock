@@ -32,7 +32,25 @@ export const instrumentColors:Record<InstrumentTheme,string[]> = {
         "#EBE5CD","#C9D2C0","#0D1718","#3A5654","#7C9B89","#DCE1C6"]
 };
 const seam=8;
-export type DurationFace={mode:"Timer"|"Stopwatch";state:string;field?:number};
+export type DurationFace={mode:"Timer"|"Stopwatch";state:string;field?:number;preset?:"preset"|"custom"|"last";feedback?:string};
+// Reuse the same original tabular face on the rear. Cached opaque tiles send only
+// the changed glyph(s) on a tick, instead of a 140 × 30 bitmap per redraw.
+const rearGlyphs:Record<string,string>={};
+export function rearGlyph(c:string,size:number):string{
+ const key=c+size,cached=rearGlyphs[key];if(cached)return cached;
+ const b=new Bitmap(size,28);
+ const rows=type[c];
+ if(rows){
+  for(let y=0;y<11;y++)for(let x=0;x<7;x++)if(rows[y][x]==="1"){
+   // Scale to 17 × 26; floor both edges to avoid cracks in the rounded shoulders.
+   const l=1+Math.floor(x*17/7),t=1+Math.floor(y*26/11);
+   b.rect(l,t,1+Math.floor((x+1)*17/7)-l,1+Math.floor((y+1)*26/11)-t,1);
+  }
+ }else if(c===":"){
+  b.rect(3,8,3,3,1);b.rect(3,18,3,3,1);
+ }else if(c==="-")b.rect(4,13,11,2,1);
+ const xpm=b.xpm(["#000000","#F1F1F1"]);rearGlyphs[key]=xpm;return xpm;
+}
 export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,date:string,duration?:DurationFace):Bitmap{
  const b=new Bitmap(72,16);
  const seconds=showSeconds?(frame.digits.split(":")[2]??""):"";
@@ -91,15 +109,20 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
    pair(1,0,26,7,4,11);pair(30,3,26,7,4,11);
   }
   for(const x of (long?[18,37]:[28])){
-   b.rect(x,5,1,1,7);b.rect(x,11,1,1,7);
+   const mark=theme==="ivory"?14:7;
+   b.rect(x,5,1,1,mark);b.rect(x,11,1,1,mark);
   }
   const ink=theme==="ivory"?14:7,dim=theme==="ivory"?13:4;
   b.rect(59,0,13,16,dim);b.rect(60,1,11,14,theme==="ivory"?12:0);
-  const title=duration.field===undefined?(duration.mode==="Timer"?"T":"S"):["HR","MIN","SEC","OK"][duration.field];
+  const title=duration.preset==="custom"?"CUS":duration.preset==="last"?"LST":
+   duration.preset==="preset"?"SET":
+   duration.field===undefined?(duration.mode==="Timer"?"T":"S"):["HR","MIN","SEC","OK"][duration.field];
   if(title)b.text(title,60+Math.floor((11-(title.length*4-1))/2),2,ink);
-  const shape=duration.field===3||duration.state==="DONE"?["00001","00001","10010","01100","01000"]:
+  const shape=duration.feedback==="PAUSE FIRST"?["00100","00100","00100","00000","00100"]:
+   duration.preset?["10000","11000","11100","11000","10000"]:
+   duration.field===3||duration.state==="DONE"?["00001","00001","10010","01100","01000"]:
    duration.field!==undefined?["00100","01110","00000","01110","00100"]:
-   duration.state==="RUNNING"?["10000","11100","11111","11100","10000"]:
+   duration.state==="RUNNING"?["11000","11110","11111","11110","11000"]:
    duration.state==="PAUSED"?["11011","11011","11011","11011","11011"]:
    ["00100","01010","10001","01010","00100"];
   for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(shape[y][x]==="1")b.rect(63+x,9+y,1,1,ink);
@@ -116,8 +139,9 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
  }else if(compact){pair(1,0,23);pair(25,3,23);}
  else{pair(4,0,30);pair(38,3,30);}
  if(period){
-  const x=compact?48:theme==="night"?34:69;
-  b.text(period[0],x,2,7);b.text("M",x,9,7);
+  const x=compact?48:theme==="night"?34:68;
+  const mark=theme==="ivory"?14:7;
+  b.text(period[0],x,2,mark);b.text("M",x,9,mark);
  }
 
  if(compact){

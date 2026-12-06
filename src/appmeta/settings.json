@@ -5,12 +5,12 @@
     "appearance": {
       "type": "group",
       "label": "Appearance",
-      "description": "Choose one of three Clock faces. All support the same front information options.",
+      "description": "Choose the face used in every mode.",
       "fields": {
         "theme": {
           "type": "enum",
-          "label": "Clock face",
-          "description": "Choose the face and its materials for Clock, Timer, and Stopwatch.",
+          "label": "Face",
+          "description": "Applies to Clock, Timer and Stopwatch on both screens.",
           "default": "graphite",
           "options": [
             {
@@ -32,12 +32,12 @@
     "clock": {
       "type": "group",
       "label": "Clock & date",
-      "description": "Only Clock mode; timer and stopwatch always show elapsed or remaining seconds.",
+      "description": "Clock mode only. Timer and Stopwatch always show seconds.",
       "fields": {
         "time_format": {
           "type": "enum",
           "label": "Time format",
-          "description": "Display local time using the Bar's time zone.",
+          "description": "Both screens use the Bar's local time zone.",
           "default": "24h",
           "options": [
             {
@@ -52,14 +52,14 @@
         },
         "show_seconds": {
           "type": "boolean",
-          "label": "Show seconds",
-          "description": "Turn seconds on or off. Seconds display chooses which screens show them.",
+          "label": "Show clock seconds",
+          "description": "Off hides clock seconds on both screens.",
           "default": true
         },
         "seconds_placement": {
           "type": "enum",
-          "label": "Seconds display",
-          "description": "Applies when Show seconds is on.",
+          "label": "Clock seconds location",
+          "description": "Choose the screen when Show clock seconds is on.",
           "default": "rear",
           "options": [
             {
@@ -68,14 +68,14 @@
             },
             {
               "value": "both",
-              "label": "Front and rear"
+              "label": "Both screens"
             }
           ]
         },
         "date_placement": {
           "type": "enum",
-          "label": "Show date",
-          "description": "Choose where to show the date. The front wraps it onto two lines.",
+          "label": "Clock date location",
+          "description": "Choose where to show the date. On the front it wraps onto two lines.",
           "default": "rear",
           "options": [
             {
@@ -88,14 +88,14 @@
             },
             {
               "value": "both",
-              "label": "Front and rear"
+              "label": "Both screens"
             }
           ]
         },
         "date_format": {
           "type": "enum",
           "label": "Date format",
-          "description": "Applies on both displays, including the selected two- or four-digit year. Independent of day and month language.",
+          "description": "Choose the numeric order, separator and year length wherever the date is shown.",
           "default": "DD.MM.YYYY",
           "options": [
             {
@@ -138,8 +138,8 @@
         },
         "date_language": {
           "type": "enum",
-          "label": "Day and month language",
-          "description": "Weekday and month labels; numeric order is selected separately.",
+          "label": "Rear: Weekday language",
+          "description": "Applies when the date is on. Does not change the numeric date format.",
           "default": "en",
           "options": [
             {
@@ -148,23 +148,23 @@
             },
             {
               "value": "de",
-              "label": "Deutsch"
+              "label": "German"
             },
             {
               "value": "tr",
-              "label": "Turkce"
+              "label": "Turkish"
             },
             {
               "value": "fr",
-              "label": "Francais"
+              "label": "French"
             },
             {
               "value": "es",
-              "label": "Espanol"
+              "label": "Spanish"
             },
             {
               "value": "it",
-              "label": "Italiano"
+              "label": "Italian"
             }
           ]
         }
@@ -198,7 +198,7 @@
         "speed": {
           "type": "enum",
           "label": "Flip speed",
-          "description": "Sets the pace of the flip when card motion is on.",
+          "description": "Applies only when Card motion is not Off.",
           "default": "normal",
           "options": [
             {
@@ -220,41 +220,43 @@
     "sound": {
       "type": "group",
       "label": "Sound",
-      "description": "Optional local mechanical sounds; never change the Bar's system volume.",
+      "description": "Optional app sounds. Quiet hours mute all app sounds.",
       "fields": {
         "clicks": {
           "type": "boolean",
           "label": "Flip clicks",
-          "description": "Play a short sound on flips. Off by default.",
+          "description": "Play a short click on animated flips. Required for Seconds ticks.",
           "default": false
         },
         "second_clicks": {
           "type": "boolean",
-          "label": "Tick every second",
-          "description": "Requires Flip clicks. Clock seconds must be enabled.",
+          "label": "Seconds ticks",
+          "description": "Requires Flip clicks. In Clock mode, Show clock seconds must also be on.",
           "default": false
         },
         "completion": {
           "type": "boolean",
           "label": "Timer completion sound",
-          "description": "Plays when the timer completes with Flip Clock open. It is not a background alarm.",
+          "description": "Play on timer completion while the app is open. Not a background alarm.",
           "default": false
         },
         "quiet_hours": {
           "type": "boolean",
           "label": "Quiet hours",
-          "description": "Mute app sounds during the configured local-time interval.",
+          "description": "Mute all app sounds between start and end in local time. Equal times mute all day.",
           "default": true
         },
         "quiet_start": {
           "type": "time",
           "label": "Quiet hours start",
-          "default": "22:00:00"
+          "default": "22:00:00",
+          "description": "Start of quiet hours in the Bar's local time. Applies when Quiet hours is on."
         },
         "quiet_end": {
           "type": "time",
           "label": "Quiet hours end",
-          "default": "07:00:00"
+          "default": "07:00:00",
+          "description": "End of quiet hours in the Bar's local time. Applies when Quiet hours is on."
         }
       }
     }

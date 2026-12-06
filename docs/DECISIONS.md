@@ -75,3 +75,11 @@ The moving flap must use only colors already on that face. Its edge and printed 
 The old Timer/Stopwatch banner is superseded. The front uses full-height paired cards and a small T or S badge with a ready, running, paused or finished glyph. The rear keeps the full state and instructions. Timers set for at least an hour keep six digits all the way to zero; shorter timers and the stopwatch stay compact when no hours are present. The custom editor highlights one of Hours, Minutes or Seconds and asks for a final review. Field endpoints clamp rather than wrapping.
 
 The optional completion cue is an original 2.46-second four-note sequence inspired by a railway announcement. A click already in flight cannot replace or drop a completion cue. Leaving the app or using Back to dismiss the finished screen stops it. Audio remains off unless opted in and respects quiet hours.
+
+## One final pass on timing, faces, and setup
+
+Keep Graphite Twin as the default. Ivory Counter and Night Station stay available; a face change should not change how a control works. Keep the paired, bottom-up clock motion and direct clock seconds. Extra text belongs on the rear, but the front must still show that an input was received and why the action did not proceed.
+
+Timer and Stopwatch share the selected face materials with the preset picker. Show the selected duration, not a preset index. Back steps to the previous custom field, then leaves from Hours without saving. Success and mode changes replace older instructions. Keep both short and six-digit timer readouts and the optional Bahnhof cue.
+
+Keep four native Setup sections: Appearance, Clock & date, Animation, and Sound. Clarify screen placement and when controls have an effect. Keep the native field IDs, types, enum values, defaults and schema version unchanged; the BUSY settings schema does not expose a migration hook for combining the two existing seconds settings or a supported way for an app to disable dependent rows or label the platform's underlying controls programmatically.

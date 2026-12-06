@@ -192,7 +192,7 @@ test("Graphite flips both digits of the changing pair, leaving hours still and s
  const settled=render({...scene,value:f.frame(1500)});
  assert.deepEqual(part(frame[0],4,31),part(settled[0],4,31));
  assert.notDeepEqual(part(frame[0],42,8),part(settled[0],42,8),"the unchanged 4 folds with the 9");
- assert.equal(frame.find(e=>e.id==="rear-cards").text,"01:49");
+ assert.deepEqual(frame.filter(e=>e.id.startsWith("rear-glyph-")).slice(0,5).map(e=>e.path),["0","1","colon","4","9"].map(c=>"images/rear-"+c+".png"));
  assert.equal(frame.find(e=>e.id==="rear-seconds").text,"00");
  assert.equal(frame.find(e=>e.id==="rear-seconds-label").text,"SEC");
  assert.equal(settled[0].data,render({...scene,value:{digits:"01:49:28",phases:[],moving:false}})[0].data);
@@ -280,7 +280,7 @@ test("each face renders all four independent front layouts without touching rear
    const a=render(s),b=render({...s,value:later});
    assert.equal(a[0].data!==b[0].data,frontSeconds,theme+" front ticking only by choice");
    assert.equal(a.find(e=>e.id==="rear-seconds").text,"07");
-   assert.equal(a.find(e=>e.id==="rear-detail").text,"06.12.2026");
+   assert.equal(a.find(e=>e.id==="rear-detail").text,"06.12.2026  SUN");
    assert.equal(a[0].data.split("\n").slice(-16).every(l=>l.length===72),true);
    shapes.add(a[0].data);
   }

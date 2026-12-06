@@ -7,6 +7,7 @@ import {promisify} from "node:util";
 import {setTimeout as wait} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 import {render} from "../src/display.ts";
+import {rearGlyph} from "../src/graphite.ts";
 import {Flipper} from "../src/flip.ts";
 import {preferences} from "../src/preferences.ts";
 import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
@@ -67,6 +68,18 @@ try{
  const durationMatch=async(mode,status,values,theme=p.theme)=>{
   const img=await screen();return values.some(v=>img.equals(front({mode,status,theme},v)));
  };
+ const rearTimingMatches=async(mode,status,value)=>{
+  const raw=await screen(1),threshold=raw.every(x=>x<=15)?8:135,lit=i=>raw.length===6400?((raw[i>>1]>>(i&1?4:0))&15)>8:raw[i]>threshold;
+  const target=new Set(),tiles=render({...base,mode,status,theme:p.theme,value:{digits:value,phases:[],moving:false}}).filter(e=>e.id.startsWith("rear-glyph-"));
+  if(!tiles.length)return false;
+  for(let i=0;i<tiles.length;i++){
+   const tile=tiles[i],c=value[i]??" ";
+   const lines=rearGlyph(c,c===":"?9:c===" "?1:19).split("\n"),[w,h,n]=lines[1].split(" ").map(Number);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(lines[2+n+y][x]===lines[3][0])target.add((tile.y+y)*160+tile.x+x);
+  }
+  for(let y=22;y<50;y++)for(let x=0;x<148;x++){const i=y*160+x;if(lit(i)!==target.has(i))return false;}
+  return target.size>0;
+ };
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;
  check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
  await cli("app","install",archive);
@@ -77,15 +90,22 @@ try{
  await key("up");
  check(await until(()=>durationMatch("Timer","READY",["25:00"])),"wheel selects timer");
  await shot("02-timer-ready");
- await key("ok");await key("down",4);await key("ok");
+ await key("ok");
+ check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"PRESET",preset:"preset"},"25:00"))),"preset selection uses the chosen timing face");
+ await shot("02a-timer-preset");
+ await key("down",4);await key("ok");
  check(await until(()=>durationMatch("Timer","READY",["01:00"])),"timer preset selected");
  await key("ok");await key("down",2);await key("ok");
  await key("down");
  check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"SET HOURS",field:0},"00:01:00"))),"one backwards hours detent stays at zero");
+ await shot("02b-edit-hours");
  await key("ok");await key("down");await key("ok");await key("up",10);await key("ok");
  check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"REVIEW TIMER",field:3},"00:00:10"))),"custom duration shows a review before saving");
  await key("back");
  check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"SET SECONDS",field:2},"00:00:10"))),"Back from review edits seconds without saving");
+ await key("back");
+ check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"SET MINUTES",field:1},"00:00:10"))),"Back from seconds returns to minutes without resetting the draft");
+ await key("ok");
  await key("ok");await key("ok");
  check(await until(()=>durationMatch("Timer","READY",["00:10"])),"custom hours/minutes/seconds accepted");
  await key("start");
@@ -237,6 +257,11 @@ try{
  await cli("app","run",id);
  check(await until(()=>clockMatches(p),6500),"all front fields plus AM/PM fit on the native display");
  await shot("12-clock-all-fields");
+ p=await setting({theme:"ivory"});
+ check(await until(()=>clockMatches(p),12000),"dense Ivory clock preserves the 12-hour marker with seconds and full date");
+ await shot("12a-ivory-period");
+ p=await setting({theme:"graphite"});
+ check(await until(()=>clockMatches(p),12000),"restored Graphite after Ivory inspection");
  await key("back");check(await until(async()=>await launcher()===null),"three-face fixture returns to launcher");
  // Use ordinary controls for the offline finish. Advance only the disposable
  // emulator's RTC after Back really exits, to avoid flaky wall-time sleeps.
@@ -294,6 +319,7 @@ try{
   check(await until(()=>clockMatches(p),6500),"launch for long countdown and sound");
   await key("up");await key("ok");await key("down");await key("ok");
   check(await until(()=>durationMatch("Timer","READY",["01:00:00"])),"one-hour preset uses six native digits");
+  check(await until(()=>rearTimingMatches("Timer","READY","01:00:00"),2000),"long timer rear has all six native glyphs at exact positions");
   await shot("14-timer-hour");
   await key("start");
   check(await until(()=>durationMatch("Timer","RUNNING",["00:59:59","00:59:58","00:59:57"]),4500),"first seconds below an hour retain all six digits");
@@ -301,6 +327,7 @@ try{
   await key("start");await key("ok");await key("up");await key("ok");
   await key("down");await key("ok");await key("ok");await key("up",10);await key("ok");await key("ok");
   check(await until(()=>durationMatch("Timer","READY",["00:10"])),"short timer returns to four digits");
+  check(await until(()=>rearTimingMatches("Timer","READY","00:10"),2000),"shortening the timer moves retained rear digits without ghosts");
   // Start the ten-second timer then watch the clock, where second clicks remain enabled.
   events.length=0;await key("start");await key("down");
   check(await until(()=>events.some(e=>e.action==="play"&&e.seconds<.1),6000),"native flip clicks play during countdown");
@@ -313,6 +340,24 @@ try{
   check(stopped.at-started.at<2100&&events.filter(e=>e.action==="play"&&e.seconds>2).length===1,"chime stops early and is not replayed");
   await key("back");check(await until(async()=>await launcher()===null),"audio fixture exits");
  }finally{audioAbort.abort();await audioReader;}
+ // Test front rejection, immediate rear notice clearing and a clean mode change.
+ await cli("app","run",id);
+ check(await until(()=>clockMatches(p),6500),"launch for scoped control notices");
+ await key("up");await key("start");await key("ok");
+ const feedbackCandidates=Array.from({length:10},(_,i)=>front({mode:"Timer",theme:p.theme,status:"RUNNING",feedback:"PAUSE FIRST"},durationText((i+1)*1000)));
+ check(await until(async()=>{const img=await screen();return feedbackCandidates.some(v=>img.equals(v));},1500),"running Timer refuses OK with visible front feedback");
+ await shot("16-timer-pause-first");
+ const rejected=(await screen(1));
+ await key("start");
+ check(await until(()=>durationMatch("Timer","PAUSED",Array.from({length:10},(_,i)=>durationText((i+1)*1000))),2000),"successful pause clears the front warning immediately");
+ await shot("17-timer-paused");
+ check(!(await screen(1)).equals(rejected),"paused Timer replaces the rear warning and instruction");
+ await key("up");await key("start");await key("ok");
+ check(await until(async()=>{const img=await screen();return Array.from({length:8},(_,i)=>front({mode:"Stopwatch",theme:p.theme,status:"RUNNING",feedback:"PAUSE FIRST"},durationText(i*1000))).some(v=>img.equals(v));},1500),"running Stopwatch gives the same front feedback");
+ await key("start");await key("ok");
+ check(await until(()=>durationMatch("Stopwatch","READY",["00:00"]),3000),"Stopwatch can pause and reset without stale front warning");
+ await key("up");check(await until(()=>clockMatches(p),6500),"changing modes does not retain timing feedback");
+ await key("back");check(await until(async()=>await launcher()===null),"polish fixture exits");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

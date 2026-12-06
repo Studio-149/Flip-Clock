@@ -18,11 +18,13 @@ function main():void{
  let timing=fresh(),mode:Mode="Clock",edit:Editor|undefined;
  let running=true,loaded=false,busy=false,nextTime=0,nextSettings=0,wallReadOk=false;
  let notice="",noticeUntil=0,doneUntil=0;
+ let noticeMode:Mode="Clock";
  let drawing=false,pending=false,lastScene="",ack:Record<string,string>={},retryAt=0,drawMs=0;
  let rawSaved:unknown;
  try{const raw=localStorage.getItem(stateKey);rawSaved=raw?JSON.parse(raw):null;}catch{rawSaved=null;}
  const now=()=>elapsed.advance(Date.now());
- const inform=(s:string,n:number)=>{notice=s;noticeUntil=n+2400;};
+ const clearNotice=()=>{notice="";noticeUntil=0;};
+ const inform=(s:string,n:number)=>{notice=s;noticeMode=mode;noticeUntil=n+2400;};
  function save(n:number){
   if(!loaded)return;
   try{localStorage.setItem(stateKey,JSON.stringify(snapshot(timing,n,wallReadOk?Date.now():0)));}catch{inform("SAVE FAILED",n);}
@@ -67,16 +69,16 @@ function main():void{
    if(running&&work==="time"){const at=now();wallReadOk=false;nextTime=at+3000;load(at,null);}
   }finally{busy=false;if(running)paint();}
  }
- function changeMode(delta:number){mode=modes[cycle(modes.indexOf(mode),delta,modes.length)];edit=undefined;flip.reset();}
+ function changeMode(delta:number){clearNotice();mode=modes[cycle(modes.indexOf(mode),delta,modes.length)];edit=undefined;flip.reset();}
  const durationValue=(parts:number[])=>parts[0]*3600+parts[1]*60+parts[2];
  function rearm(ms:number,n:number){
-  if(setDuration(timing,ms,n)){save(n);edit=undefined;flip.reset();}
+  if(setDuration(timing,ms,n)){clearNotice();save(n);edit=undefined;flip.reset();}
   else inform("PAUSE FIRST",n);
  }
  function processDone(n:number){
   if(!loaded)return;
   const done=tick(timing,n);
-  if(done.timerDone){save(n);doneUntil=n+3500;flip.reset();audio.finish();}
+  if(done.timerDone){clearNotice();save(n);doneUntil=n+3500;flip.reset();audio.finish();}
   if(done.watchDone){save(n);inform("WATCH LIMIT",n);}
  }
  function makeScene(n:number):Scene{
@@ -84,7 +86,7 @@ function main():void{
   // Clock cadence comes from the device's millisecond RTC, not HTTP receipt timing.
   // HTTP still supplies the local offset; duration restoration keeps its existing anchor.
   const d=current==="Clock"?(wall.clockLocal(Date.now())??wall.local(n)):wall.local(n);
-  let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined;
+  let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined,preset:Scene["preset"],feedback:string|undefined;
   const timer=valueAt(timing.timer,n,true),watch=valueAt(timing.watch,n,false);
   const other=[timing.timer.state==="running"&&current!=="Timer"?"T RUN":"",timing.watch.state==="running"&&current!=="Stopwatch"?"S RUN":""].filter(Boolean).join(" ");
   let hasSeconds=true;
@@ -97,23 +99,28 @@ function main():void{
    status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
    detail=status||date;footer="TURN: MODE   OK: FACE";
   }else if(current==="Timer"){
-   value=durationText(timer,true,timing.duration>=3600000);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer=timing.timer.state==="running"?"START PAUSE":"START / OK DURATION";
+   value=durationText(timer,true,timing.duration>=3600000);status=timing.timer.state.toUpperCase();detail=status;footer=timing.timer.state==="running"?"START PAUSE":timing.timer.state==="paused"?"START RESUME / OK SET":"START / OK SET";
   }else{
-   value=durationText(watch);status=timing.watch.state.toUpperCase();detail="STOPWATCH "+status;footer=timing.watch.state==="running"?"START PAUSE":"START / OK RESET";
+   value=durationText(watch);status=timing.watch.state.toUpperCase();detail=status;footer=timing.watch.state==="running"?"START PAUSE":timing.watch.state==="paused"?"START RESUME / OK RESET":"START / OK RESET";
   }
   if(doneUntil>n){value=durationText(0,true,timing.duration>=3600000);status="DONE";detail="TIMER COMPLETE";footer="RETURNING TO VIEW";}
   if(edit?.kind==="theme"&&doneUntil<=n){
-   theme=themes[edit.index];editor=faceNames[theme];detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
+   theme=themes[edit.index];editor=faceNames[theme];detail=editor;footer="TURN / OK SELECT / BACK";
   }else if(edit?.kind==="preset"&&doneUntil<=n){
    const sec=presets[edit.index];value=durationText(sec===undefined?timing.duration:sec*1000,true);
-   editor=edit.index===presets.length?"CUSTOM":edit.index===presets.length+1?"LAST TIMER":"PRESET "+String(edit.index+1);
-   detail=editor;day="TURN / OK SELECT";footer="BACK CANCEL";
+   preset=edit.index===presets.length?"custom":edit.index===presets.length+1?"last":"preset";
+   editor=preset==="custom"?"CUSTOM":preset==="last"?"LAST TIMER":"PRESET";
+   detail=preset==="custom"?"CUSTOM DURATION":preset==="last"?"LAST DURATION":"PRESET DURATION";footer="TURN / OK SELECT / BACK";
   }else if(edit?.kind==="custom"&&doneUntil<=n){
-   const sec=durationValue(edit.parts);value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
+   value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
    editor=["SET HOURS","SET MINUTES","SET SECONDS","REVIEW TIMER"][edit.field];field=edit.field;
-   detail=editor;day=edit.field===3?"OK SAVE / BACK EDIT":sec===0?"NONZERO REQUIRED":"TURN VALUE / OK NEXT";footer=edit.field===3?"CHECK DURATION":"BACK CANCEL";
+   detail=editor;day=edit.field===3?"":noticeUntil>n&&notice==="NONZERO REQUIRED"?"SET A NONZERO TIME":"";
+   footer=edit.field===3?"OK SAVE / BACK EDIT":edit.field===0?"TURN / OK NEXT / BACK CANCEL":"TURN / OK NEXT / BACK PREV";
   }
-  if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
+  if(noticeUntil>n&&noticeMode===current&&!edit&&doneUntil<=n){
+   if(current==="Clock")footer=notice;
+   else{detail=notice;feedback=notice==="PAUSE FIRST"?notice:undefined;}
+  }
   if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
   const style=edit||drawMs>(current==="Clock"?520:380)?"off":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
@@ -122,7 +129,7 @@ function main():void{
   const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
   const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,!edit);
   if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)audio.click();
-  return {mode:current,value:flip.frame(n),theme,period,date,day,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
+  return {mode:current,value:flip.frame(n),theme,period,date,day,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field,preset,feedback};
  }
  function paint(){
   if(!running)return;
@@ -131,7 +138,7 @@ function main():void{
   const scene=makeScene(now()),fingerprint=JSON.stringify(scene);
   if(fingerprint===lastScene)return;
   const elements=render(scene),next:Record<string,string>={};
-  const changed=elements.filter(el=>{const s=el.type==="xpmbitmap"?el.data:JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
+  const changed=elements.filter(el=>{const s=el.type==="xpmbitmap"?[el.display,el.x,el.y,el.z_index,el.data].join("|"):JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
   if(!changed.length){lastScene=fingerprint;return;}
   drawing=true;pending=false;const start=Date.now();
   void fetch("http://"+__BUSY_ADDR__+"/api/display/draw",{
@@ -148,6 +155,7 @@ function main():void{
   processDone(n);
   if(doneUntil>n&&(event.key==="encoder"||event.action==="short")){if(event.key==="back")audio.silence();doneUntil=0;flip.reset();paint();return;}
   if(event.key==="encoder"){
+   clearNotice();
    if(edit?.kind==="theme")edit.index=cycle(edit.index,event.delta,themes.length);
    else if(edit?.kind==="preset")edit.index=cycle(edit.index,event.delta,presets.length+2);
    else if(edit?.kind==="custom"){const i=edit.field;if(i<3)edit.parts[i]=adjustDurationPart(edit.parts[i],i,event.delta);}
@@ -156,17 +164,19 @@ function main():void{
   }
   if(event.action!=="short")return;
   if(event.key==="back"){
-   if(edit?.kind==="custom"&&edit.field===3){edit.field=2;paint();return;}
-   if(edit){edit=undefined;flip.reset();paint();return;}
+   if(edit?.kind==="custom"&&edit.field>0){clearNotice();edit.field--;paint();return;}
+   if(edit){clearNotice();edit=undefined;flip.reset();paint();return;}
    save(n);running=false;clearInterval(timer);audio.silence();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
    if(!edit){
+    clearNotice();
     if(mode==="Timer"){timing.timer=toggle(timing.timer,n,true,timing.duration);save(n);}
     else if(mode==="Stopwatch"){timing.watch=toggle(timing.watch,n,false);save(n);}
     else inform("TURN FOR TIMER",n);
    }
   }else if(event.key==="ok"){
+   clearNotice();
    if(edit?.kind==="theme"){themeOverride=themes[edit.index];edit=undefined;flip.reset();}
    else if(edit?.kind==="preset"){
     if(edit.index===presets.length){
