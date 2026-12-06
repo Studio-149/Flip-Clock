@@ -5,26 +5,14 @@
     "appearance": {
       "type": "group",
       "label": "Appearance",
-      "description": "Pick a Clock face. Timer and Stopwatch use the Classic layout with Graphite Twin, Ivory Counter, and Night Station.",
+      "description": "Choose one of three Clock faces. All support the same front information options.",
       "fields": {
         "theme": {
           "type": "enum",
           "label": "Theme",
-          "description": "Graphite Twin and Night Station show seconds on the rear; Ivory Counter has a separate front seconds window. These three keep the date on the rear.",
-          "default": "classic",
+          "description": "Theme for the front Clock display. Timer and Stopwatch use their own matching layout.",
+          "default": "graphite",
           "options": [
-            {
-              "value": "classic",
-              "label": "Classic Flip"
-            },
-            {
-              "value": "station",
-              "label": "Station Board"
-            },
-            {
-              "value": "color",
-              "label": "Color Tiles"
-            },
             {
               "value": "graphite",
               "label": "Graphite Twin"
@@ -65,13 +53,29 @@
         "show_seconds": {
           "type": "boolean",
           "label": "Both: Show clock seconds",
-          "description": "Show seconds in Clock mode.",
+          "description": "Show running seconds on the rear, and on the front if enabled below.",
           "default": true
+        },
+        "seconds_placement": {
+          "type": "enum",
+          "label": "Seconds display",
+          "description": "When Show seconds is on, choose where to show it.",
+          "default": "rear",
+          "options": [
+            {
+              "value": "rear",
+              "label": "Rear only"
+            },
+            {
+              "value": "both",
+              "label": "Front and rear"
+            }
+          ]
         },
         "date_placement": {
           "type": "enum",
           "label": "Show date",
-          "description": "Clock mode only.",
+          "description": "The rear shows the full date. Front and rear adds a short date to the front.",
           "default": "rear",
           "options": [
             {

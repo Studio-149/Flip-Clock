@@ -9,7 +9,7 @@ import {pathToFileURL} from "node:url";
 import {render} from "../src/display.ts";
 import {Flipper} from "../src/flip.ts";
 import {preferences} from "../src/preferences.ts";
-import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
+import {parseTimestamp,localTime,clockText,dateText,shortDateText,dayMonth,durationText} from "../src/time.ts";
 const emu=process.env.BUSY_EMULATOR_DIR;
 assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
 const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
@@ -60,7 +60,7 @@ try{
   for(let dt=-3000;dt<=3000;dt+=1000){
    const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
    const date=p.placement==="off"?"":dateText(d,p.date);
-   if(img.equals(front({theme:p.theme,period:t.period,date,day:dayMonth(d,p.language),frontDate:p.placement==="both"},t.value)))return true;
+   if(img.equals(front({theme:p.theme,period:t.period,date,shortDate:shortDateText(d,p.date),day:dayMonth(d,p.language),frontSeconds:p.seconds&&p.secondsPlacement==="both",frontDate:p.placement==="both"},t.value)))return true;
   }
   return false;
  }
@@ -106,7 +106,7 @@ try{
   const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp),img=await screen();
   for(let dt=-3000;dt<=3000;dt+=1000){
    const t=clockText(localTime(sample.epoch+dt,sample.offset),p);
-   if(img.equals(front({editor:"CLASSIC",period:t.period},t.value)))return true;
+   if(img.equals(front({editor:"GRAPHITE TWIN",theme:"graphite",period:t.period},t.value)))return true;
   }
   return false;
  };
@@ -115,29 +115,29 @@ try{
  await key("up");
  check(await until(classicPreview),"wheel dismisses completion without changing or losing theme preview");
  await key("back");check(await until(()=>clockMatches(p)),"returns to Clock after cancelling preserved theme editor");
- p=await setting({theme:"station",show_seconds:true,time_format:"12h",date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"});
- check(await until(()=>clockMatches(p),14000),"grouped settings apply 12h, seconds, date and Station theme");
+ p=await setting({theme:"night",show_seconds:true,seconds_placement:"both",time_format:"12h",date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"});
+ check(await until(()=>clockMatches(p),14000),"grouped settings apply 12h, seconds, date and Night Station");
  await shot("05-station-localized");
- p=await setting({theme:"color",time_format:"24h",date_placement:"rear",show_seconds:false,date_format:"YYYY-MM-DD",date_language:"de"});
- check(await until(()=>clockMatches(p),14000),"Color theme and independent date format apply");
+ p=await setting({theme:"ivory",time_format:"24h",date_placement:"rear",show_seconds:false,date_format:"YYYY-MM-DD",date_language:"de"});
+ check(await until(()=>clockMatches(p),14000),"Ivory theme and independent date format apply");
  await shot("06-color-clock");
  await key("down");await key("start");
- check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:10},(_,i)=>durationText(i*1000)),"color")),"stopwatch restarts");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:10},(_,i)=>durationText(i*1000)))),"stopwatch restarts");
  await key("back");check(await until(async()=>await launcher()===null),"Back exits while timing is active");
  await wait(1600);await cli("app","run",id);
  check(await until(()=>clockMatches(p)),"relaunch always starts in Clock");
  await key("down");
- check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:30},(_,i)=>durationText((i+1)*1000)),"color")),"running stopwatch survives relaunch");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:30},(_,i)=>durationText((i+1)*1000)))),"running stopwatch survives relaunch");
  await key("start");await key("ok");
  await key("up");check(await until(()=>clockMatches(p)),"return to clock for motion test");
  // Read the actual seconds from pixel-exact stationary clock frames.
  // The animation preference must not take away the one-second cadence.
- p=await setting({show_seconds:true,style:"changed",speed:"normal"});
+ p=await setting({show_seconds:true,seconds_placement:"both",style:"changed",speed:"normal"});
  const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp);
  const frames=new Map();
  for(let offset=-4;offset<=30;offset++){
   const d=localTime(sample.epoch+offset*1000,sample.offset),stamp=clockText(d,p);
-  frames.set(front({theme:p.theme,period:stamp.period},stamp.value).toString("base64"),offset);
+  frames.set(front({theme:p.theme,period:stamp.period,frontSeconds:true},stamp.value).toString("base64"),offset);
  }
  let prior=null,streak=0;
  check(await until(async()=>{
@@ -152,15 +152,16 @@ try{
  await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");
  // The disposable emulator is the only clock set here. Exercise a four-card hour
  // carry without waiting an hour or touching the physical Bar's time settings.
- p=await setting({theme:"classic",show_seconds:true,style:"changed",speed:"normal",time_format:"24h",date_placement:"rear"});
+ p=await setting({theme:"graphite",show_seconds:true,seconds_placement:"both",style:"changed",speed:"normal",time_format:"24h",date_placement:"rear"});
  const currentTimestamp=(await(await req("/api/time")).json()).timestamp;
  const currentOffset=/(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(currentTimestamp)?.[0];
  assert.ok(currentOffset,"emulator provides a timezone offset");
  await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T09:59:51"+currentOffset),"POST");
  await cli("app","run",id);
- const h=new Flipper(),hingeKey="Clock|classic|changed|normal|seconds";
+ const h=new Flipper(),hingeKey="Clock|graphite|changed|normal|seconds";
  h.update("09:59:59",hingeKey,"changed","normal",0,true);h.update("10:00:00",hingeKey,"changed","normal",1000,true);
- const phases=[front({},h.frame(1080)),front({},h.frame(1250))];
+ const carried={theme:"graphite",frontSeconds:true};
+ const phases=[front(carried,h.frame(1080)),front(carried,h.frame(1250))];
  let sawHinge=false,sawFinal=false;
  const by=Date.now()+15500;
  while(Date.now()<by){
@@ -169,14 +170,14 @@ try{
    if(!sawHinge)await writeFile(join(out,"08-hour-flap-front.png"),encodeScreenPng("front",img));
    sawHinge=true;
   }
-  if(img.equals(front({},"10:00:00"))||img.equals(front({},"10:00:01"))){sawFinal=true;if(sawHinge)break;}
+  if(img.equals(front(carried,"10:00:00"))||img.equals(front(carried,"10:00:01"))){sawFinal=true;if(sawHinge)break;}
   await wait(32);
  }
  check(sawHinge,"hour rollover shows original bottom-up leaf with seconds already at :00");
  check(sawFinal,"hour rollover lands cleanly on 10:00 without a stale flap");
  await key("back");check(await until(async()=>await launcher()===null),"hour rollover fixture exits to launcher");
  // Test the optional face and its paired leaf on the disposable device only.
- p=await setting({theme:"graphite"});
+ p=await setting({theme:"graphite",seconds_placement:"rear"});
  await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T01:48:51"+currentOffset),"POST");
  await cli("app","run",id);
  const graphite={theme:"graphite"};
@@ -203,7 +204,7 @@ try{
  // Both added faces use the same proven clock/timing core. Verify their actual
  // native paired rollover and, for Ivory only, a changing front seconds window.
  for(const theme of ["ivory","night"]){
-  const face={theme};p=await setting({theme,show_seconds:true});
+  const face={theme,frontSeconds:theme==="ivory"};p=await setting({theme,show_seconds:true,seconds_placement:theme==="ivory"?"both":"rear"});
   await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T01:48:51"+currentOffset),"POST");
   await cli("app","run",id);
   check(await until(()=>clockMatches(p),6500),theme+" native settled face");
@@ -224,6 +225,13 @@ try{
   await shot("11-"+theme);
   await key("back");check(await until(async()=>await launcher()===null),theme+" exits to launcher");
  }
+ // The full four-layout matrix is covered by pixel tests. Check the densest
+ // real native face under 12h period markers and both auxiliary fields.
+ p=await setting({theme:"graphite",show_seconds:true,seconds_placement:"both",time_format:"12h",date_placement:"both",date_format:"MM/DD/YY"});
+ await cli("app","run",id);
+ check(await until(()=>clockMatches(p),6500),"all front fields plus AM/PM fit on the native display");
+ await shot("12-clock-all-fields");
+ await key("back");check(await until(async()=>await launcher()===null),"three-face fixture returns to launcher");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

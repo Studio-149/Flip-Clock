@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {defaults,preferences,quietAt,dateFormats} from "../src/preferences.ts";
-import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
+import {defaults,preferences,quietAt,dateFormats,faceThemes} from "../src/preferences.ts";
+import {parseTimestamp,localTime,clockText,dateText,shortDateText,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS} from "../src/timing.ts";
 import {Flipper} from "../src/flip.ts";
 import {render,cardLayout} from "../src/display.ts";
@@ -38,7 +38,7 @@ test("all numeric date formats and six localized label sets",()=>{
 });
 test("native grouped settings, independent localization and fail-safe quiet hours",()=>{
  const p=preferences({appearance:{theme:"color"},clock:{time_format:"12h",show_seconds:false,date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"},animation:{style:"roll",speed:"fast"},sound:{clicks:true,quiet_start:"22:00:00",quiet_end:"07:00:00"}});
- assert.equal(p.theme,"color");assert.equal(p.style,"roll");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
+ assert.equal(p.theme,"ivory");assert.equal(p.style,"roll");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
  assert.equal(p.seconds,false);assert.equal(p.hour12,true);assert.equal(p.placement,"both");
  assert.equal(quietAt(p,21*60),false);assert.equal(quietAt(p,22*60),true);assert.equal(quietAt(p,60),true);assert.equal(quietAt(p,7*60),false);
  assert.equal(quietAt(p,null),true);assert.equal(quietAt({...p,quietStart:0,quietEnd:0},120),true);
@@ -227,7 +227,7 @@ test("Ivory's 60 direct readings are distinct; Night Station keeps a quiet front
   const outputs=new Set();
   for(let second=0;second<60;second++){
    const digits="01:49:"+String(second).padStart(2,"0");
-   const e=render({...scene,theme,value:{digits,phases:[],moving:false}});
+   const e=render({...scene,theme,frontSeconds:theme==="ivory",value:{digits,phases:[],moving:false}});
    outputs.add(e[0].data);
    assert.equal(e.find(x=>x.id==="rear-seconds").text,digits.slice(-2));
   }
@@ -241,7 +241,7 @@ test("Ivory and Night remain unique through all minute readings in 12h and 24h",
   for(let m=0;m<1440;m++){
    const h=Math.floor(m/60),hh=hour12?(h%12||12):h;
    const digits=String(hh).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+(showSeconds?":07":"");
-   const s={mode:"Clock",theme,period:hour12?(h>=12?"PM":"AM"):"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:"",value:{digits,phases:[],moving:false}};
+   const s={mode:"Clock",theme,period:hour12?(h>=12?"PM":"AM"):"",date:"",day:"",frontDate:false,frontSeconds:showSeconds,status:"",detail:"",footer:"",other:"",value:{digits,phases:[],moving:false}};
    const out=render(s)[0].data;assert.ok(!outs.has(out),theme+" "+digits+" "+s.period);outs.add(out);
   }
   assert.equal(outs.size,1440);
@@ -255,5 +255,35 @@ test("the Classic full and compact card heights distinguish 0 from 8 and show th
   assert.notEqual(draw("00:00"),draw("08:08"));
   const four=draw("04:44").split("\n").slice(-16);
   assert.ok(four.slice(0,mode==="Clock"?8:5).some(row=>row.includes(mode==="Clock"?"3333333":"333333")));
+ }
+});
+
+test("exactly three selectable themes; prior choices map without needing stored edits",()=>{
+ assert.deepEqual(faceThemes,["graphite","ivory","night"]);
+ for(const [prior,next] of [["classic","graphite"],["station","night"],["color","ivory"]])
+  assert.equal(preferences({appearance:{theme:prior}}).theme,next);
+ assert.equal(preferences({clock:{seconds_placement:"both"}}).secondsPlacement,"both");
+ assert.equal(defaults.secondsPlacement,"rear");
+});
+
+test("each face renders all four independent front layouts without touching rear time",()=>{
+ const value={digits:"01:49:07",phases:[],moving:false},later={...value,digits:"01:49:08"};
+ const d=localTime(Date.UTC(2026,11,6,1,49),0);
+ assert.equal(shortDateText(d,"DD.MM.YYYY"),"06.12");
+ assert.equal(shortDateText(d,"MM/DD/YY"),"12/06");
+ assert.equal(shortDateText(d,"YYYY-MM-DD"),"12-06");
+ const base={mode:"Clock",period:"AM",date:"06.12.2026",shortDate:"06.12",day:"SUN 06 DEC",status:"",detail:"",footer:"",other:""};
+ for(const theme of faceThemes){
+  const shapes=new Set();
+  for(const frontSeconds of [false,true])for(const frontDate of [false,true]){
+   const s={...base,theme,frontSeconds,frontDate,value};
+   const a=render(s),b=render({...s,value:later});
+   assert.equal(a[0].data!==b[0].data,frontSeconds,theme+" front ticking only by choice");
+   assert.equal(a.find(e=>e.id==="rear-seconds").text,"07");
+   assert.equal(a.find(e=>e.id==="rear-detail").text,"06.12.2026");
+   assert.equal(a[0].data.split("\n").slice(-16).every(l=>l.length===72),true);
+   shapes.add(a[0].data);
+  }
+  assert.equal(shapes.size,4);
  }
 });

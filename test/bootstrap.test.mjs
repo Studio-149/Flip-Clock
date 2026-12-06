@@ -17,7 +17,7 @@ test("grouped planned settings and independent format choices",()=>{
  assert.equal(c.date_placement.default,"rear");
  assert.ok(c.date_format.options.some(x=>x.value==="MM/DD/YY"));
  assert.equal(c.date_language.options.length,6);
- assert.deepEqual(f.appearance.fields.theme.options.map(x=>x.value),["classic","station","color","graphite","ivory","night"]);
+ assert.deepEqual(f.appearance.fields.theme.options.map(x=>x.value),["graphite","ivory","night"]);
  assert.deepEqual(a.style.options.map(x=>x.value),["changed","board","roll","off"]);
  for(const k of ["clicks","second_clicks","completion"])assert.equal(so[k].default,false);
 });

@@ -55,3 +55,9 @@ The original Classic Flip, Station Board and Color Tiles stay as individual-digi
 - Night Station: one continuous teal housing with a shared seam and centered separator; rear-only seconds when enabled.
 
 The three instrument faces show the date on the rear and fall back to Classic for Timer and Stopwatch. The front-face gallery includes all six Clock options, sampled motion, and the three original timing palettes. Its pixels come directly from the app renderer; the times and timer states are illustrative.
+
+## Three lead faces and independent front information
+
+The earlier six-face playtest is superseded. The picker offers only Graphite Twin, Ivory Counter, and Night Station. Existing stored Classic, Color Tiles and Station Board choices resolve to Graphite, Ivory and Night respectively without rewriting the saved preference. Timer and Stopwatch still use a separate Classic layout.
+
+The front can show time alone or add either or both of seconds and a short date. The two leaves stay full-width without extra fields; otherwise they move left and the detail well appears to their right. Seconds always update directly. The front date preserves the selected day/month order and separator without the year; the rear keeps the full formatted date. The show-seconds switch remains the master toggle, and both details default to the rear.

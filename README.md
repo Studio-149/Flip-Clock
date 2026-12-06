@@ -2,16 +2,16 @@
 
 A little mechanical clock for your desk. Three modes and a satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.6 development playtest. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.7 development playtest. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
-[Front-face gallery: all six Clock faces, paired motion, Timer and Stopwatch](docs/front-face-gallery.png)
+[Front-face gallery: three faces × four front layouts](docs/front-face-gallery.png)
 
 ## Features and playtest
 
 - Clock, Timer and Stopwatch use flip cards on the front, with plain native digits on the rear for speed. In Clock mode the seconds always go straight to the new digit. Classic Flip and Board Flip turn minute and hour cards upward around the middle seam. The clock has optional seconds (on by default) and an optional date; durations have no date.
-- Six Clock faces: Graphite Twin, Ivory Counter, Night Station, Classic Flip, Station Board, and Color Tiles. Graphite has two dark leaves; Ivory adds a separate front seconds window; Night has a continuous teal housing. Date is rear-only on the three instrument faces. Timer and Stopwatch use Classic with those faces, and keep the original three timing palettes. Choose Classic Flip, Board Flip, Mechanical Roll or Off, with three speeds. The three instrument faces keep their paired motion in place of Mechanical Roll.
+- Three Clock faces: Graphite Twin, Ivory Counter, and Night Station. Each supports time only, time with seconds, time with date, or time with both. Seconds and date stay on the rear by default. In Setup → Clock & date, choose Seconds display → Front and rear and/or Show date → Both displays. The front date is short, and retains your chosen day/month order; the rear keeps the full date. Timer and Stopwatch retain their separate Classic-style displays.
 - Clock supports 12-hour AM/PM and 24-hour time, independent date order/year formats and day/month languages. The default proposal is 24-hour, DD.MM.YYYY, rear date and English.
 - Timer: presets and custom hours/minutes/seconds. Stopwatch: start, pause and reset, no laps. Independent timing state; switching views does not stop either.
 - Always opens in Clock mode; restore saved timing state. No calendar, remote account, relay or background alarm promise.

@@ -31,17 +31,10 @@ export const instrumentColors:Record<InstrumentTheme,string[]> = {
         "#EBE5CD","#C9D2C0","#0D1718","#3A5654","#7C9B89","#DCE1C6"]
 };
 const seam=8;
-const counter:Record<string,string[]> = {
- "0":["111","101","101","101","111"], "1":["010","110","010","010","111"],
- "2":["111","001","111","100","111"], "3":["111","001","111","001","111"],
- "4":["101","101","111","001","001"], "5":["111","100","111","001","111"],
- "6":["111","100","111","101","111"], "7":["111","001","010","010","010"],
- "8":["111","101","111","101","111"], "9":["111","101","111","001","111"]
-};
-
-
-export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme):Bitmap{
+export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,shortDate:string):Bitmap{
  const b=new Bitmap(72,16);
+ const seconds=showSeconds?(frame.digits.split(":")[2]??""):"";
+ const compact=!!(seconds||shortDate);
  const panel=(x:number,width:number)=>{
   const end=x+width-1;
   b.rect(x+1,1,width-2,7,2);
@@ -62,7 +55,7 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
    if(row<0||row>=11||y===seam)return;
    for(let col=0;col<2;col++){
     const bits=type[face[begin+col]]?.[row]??(row===5?"1111111":"0000000");
-    for(let i=0;i<7;i++)if(bits[i]==="1")b.rect(x+(theme==="ivory"?4:5)+col*(theme==="ivory"?10:13)+i,y,1,1,ink);
+    for(let i=0;i<7;i++)if(bits[i]==="1")b.rect(x+(compact?3:5)+col*(compact?10:13)+i,y,1,1,ink);
    }
   };
   const top=phase&&frame.from?frame.from:frame.digits;
@@ -83,27 +76,33 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
   }
  };
  if(theme==="night"){
-  panel(1,70);
-  pair(4,0,29);pair(38,3,29);
-  if(!period){b.rect(35,5,1,1,4);b.rect(35,11,1,1,4);}
- }else if(theme==="ivory"){
-  const sec=frame.digits.split(":")[2];
-  const pad=sec?0:5;
-  pair(1+pad,0,25);pair(29+(sec?0:13),3,25);
-  if(sec){
-   b.rect(57,4,14,9,13);b.rect(58,5,12,7,12);
-   for(let j=0;j<2;j++){
-    const rows=counter[sec[j]];
-    if(rows)for(let y=0;y<5;y++)for(let i=0;i<3;i++)if(rows[y][i]==="1")b.rect(60+j*4+i,6+y,1,1,14);
-   }
+  panel(1,compact?47:70);
+  if(compact){pair(1,0,23);pair(25,3,23);}
+  else{pair(4,0,29);pair(38,3,29);}
+  if(!period){
+   const x=compact?24:35;
+   b.rect(x,5,1,1,4);b.rect(x,11,1,1,4);
   }
- }else{
-  pair(4,0,30);pair(38,3,30);
- }
+ }else if(compact){pair(1,0,23);pair(25,3,23);}
+ else{pair(4,0,30);pair(38,3,30);}
  if(period){
-  if(theme==="ivory"){if(frame.digits.split(":")[2]){b.text(period[0],59,0,14);b.text("M",63,0,14);}else{b.text(period[0],33,2,14);b.text("M",33,9,14);}}
-  else if(theme==="night"){b.text(period[0],34,0,7);b.text("M",34,10,7);}
-  else{b.text(period[0],69,2,7);b.text("M",69,9,7);}
+  const x=compact?48:theme==="night"?34:69;
+  b.text(period[0],x,2,7);b.text("M",x,9,7);
+ }
+
+ if(compact){
+  // Optional data has its own well, separate from the moving leaves.
+  const ink=theme==="ivory"?14:7,dim=theme==="ivory"?13:4;
+  b.rect(51,1,21,14,dim);
+  b.rect(52,2,19,12,theme==="ivory"?12:0);
+  if(seconds&&shortDate){
+   b.text("S",53,2,ink);b.text(seconds,62,2,ink);
+   b.rect(53,8,17,1,dim);b.text(shortDate,52,9,ink);
+  }else if(seconds){
+   b.text("SEC",56,2,ink);b.text(seconds,58,8,ink);
+  }else{
+   b.text("DATE",54,2,ink);b.text(shortDate,52,8,ink);
+  }
  }
  return b;
 }

@@ -64,3 +64,11 @@ export function durationText(ms:number,remaining=false):string{
  const mm=pad(Math.floor(n/60)%60),ss=pad(n%60);
  return n>=3600?pad(Math.floor(n/3600))+":"+mm+":"+ss:mm+":"+ss;
 }
+
+// The front compartment is five glyphs wide; the rear keeps the full date.
+export function shortDateText(d:Local,format:DateFormat):string{
+ const day=pad(d.day),month=pad(d.month);
+ if(format==="YYYY-MM-DD")return month+"-"+day;
+ const sep=format.includes("/")?"/":format.includes(" ")?" ":".";
+ return format.startsWith("MM")?month+sep+day:day+sep+month;
+}

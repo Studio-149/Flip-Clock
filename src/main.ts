@@ -2,7 +2,7 @@ import {device} from "@shared/device";
 import manifest from "./appmeta/manifest.json";
 import {defaults,preferences,quietAt,faceThemes,faceNames,isInstrumentTheme} from "./preferences.ts";
 import type {Preferences,Theme} from "./preferences.ts";
-import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,dayMonth,durationText} from "./time.ts";
+import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,shortDateText,dayMonth,durationText} from "./time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets} from "./timing.ts";
 import {Flipper} from "./flip.ts";
 import {render} from "./display.ts";
@@ -90,7 +90,7 @@ function main():void{
   // Clock cadence comes from the device's millisecond RTC, not HTTP receipt timing.
   // HTTP still supplies the local offset; duration restoration keeps its existing anchor.
   const d=current==="Clock"?(wall.clockLocal(Date.now())??wall.local(n)):wall.local(n);
-  let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined;
+  let theme=themeOverride??p.theme,value="--:--",period="",date="",shortDate="",day="",status="",detail="",footer="",editor="",field:number|undefined;
   const timer=valueAt(timing.timer,n,true),watch=valueAt(timing.watch,n,false);
   const other=[timing.timer.state==="running"&&current!=="Timer"?"T RUN":"",timing.watch.state==="running"&&current!=="Stopwatch"?"S RUN":""].filter(Boolean).join(" ");
   let hasSeconds=true;
@@ -98,7 +98,7 @@ function main():void{
    hasSeconds=p.seconds;
    if(d){
     const t=clockText(d,p);value=t.value;period=t.period;
-    if(p.placement!=="off"){date=dateText(d,p.date);day=dayMonth(d,p.language);}
+    if(p.placement!=="off"){date=dateText(d,p.date);shortDate=shortDateText(d,p.date);day=dayMonth(d,p.language);}
    }else value=p.seconds?"--:--:--":"--:--";
    status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
    detail=status||date;footer="TURN MODE / OK THEME";
@@ -128,7 +128,7 @@ function main():void{
   const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
   const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,current==="Clock");
   if(!edit&&changed&&style!=="off"&&p.clicks&&(major||p.secondClicks)&&doneUntil<=n)cue("flip",n);
-  return {mode:current,value:flip.frame(n),theme,period,date,day,frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
+  return {mode:current,value:flip.frame(n),theme,period,date,day,shortDate,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
  }
  function paint(){
   if(!running)return;
