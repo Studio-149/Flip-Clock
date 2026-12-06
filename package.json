@@ -1,7 +1,7 @@
 {
   "name": "dev.studio149.flipclock",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Offline split-flap clock, timer and stopwatch for BUSY Bar.",
   "author": "Studio 149",
   "type": "module",

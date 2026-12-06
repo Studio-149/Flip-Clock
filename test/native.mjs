@@ -98,6 +98,22 @@ try{
  check(await until(()=>durationMatch("Stopwatch","READY",["00:00"])),"OK resets paused stopwatch");
  await key("up");
  check(await until(()=>clockMatches(p)),"wheel wraps to clock");
+ // A timer may finish while another view is editing. Dismissing its overlay
+ // must neither select a theme nor replay the dismissing detent.
+ await key("up");await key("start");await key("down");await key("ok");
+ const classicPreview=async()=>{
+  const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp),img=await screen();
+  for(let dt=-3000;dt<=3000;dt+=1000){
+   const t=clockText(localTime(sample.epoch+dt,sample.offset),p);
+   if(img.equals(front({editor:"CLASSIC",period:t.period},t.value)))return true;
+  }
+  return false;
+ };
+ check(await until(classicPreview),"theme editor opens while timer runs");
+ check(await until(()=>durationMatch("Timer","DONE",["00:00"]),16000),"timer completion overlays the theme editor");
+ await key("up");
+ check(await until(classicPreview),"wheel dismisses completion without changing or losing theme preview");
+ await key("back");check(await until(()=>clockMatches(p)),"returns to Clock after cancelling preserved theme editor");
  p=await setting({theme:"station",show_seconds:true,time_format:"12h",date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"});
  check(await until(()=>clockMatches(p),14000),"grouped settings apply 12h, seconds, date and Station theme");
  await shot("05-station-localized");

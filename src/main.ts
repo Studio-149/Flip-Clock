@@ -82,7 +82,7 @@ function main():void{
  function processDone(n:number){
   if(!loaded)return;
   const done=tick(timing,n);
-  if(done.timerDone){save(n);doneUntil=n+3500;edit=undefined;flip.reset();if(p.completion)cue("done",n);}
+  if(done.timerDone){save(n);doneUntil=n+3500;flip.reset();if(p.completion)cue("done",n);}
   if(done.watchDone){save(n);inform("WATCH LIMIT",n);}
  }
  function makeScene(n:number):Scene{
@@ -144,8 +144,8 @@ function main():void{
   if(!running)return;
   const n=now();if(!loaded&&!(event.key==="back"&&event.action==="short"))return;
   processDone(n);
+  if(doneUntil>n&&(event.key==="encoder"||event.action==="short")){doneUntil=0;flip.reset();paint();return;}
   if(event.key==="encoder"){
-   if(doneUntil>n)doneUntil=0;
    if(edit?.kind==="theme")edit.index=cycle(edit.index,event.delta,themes.length);
    else if(edit?.kind==="preset")edit.index=cycle(edit.index,event.delta,presets.length+2);
    else if(edit?.kind==="custom"){const i=edit.field;edit.parts[i]=cycle(edit.parts[i],event.delta,i===0?100:60);}
@@ -153,7 +153,6 @@ function main():void{
    paint();return;
   }
   if(event.action!=="short")return;
-  if(doneUntil>n){doneUntil=0;flip.reset();paint();return;}
   if(event.key==="back"){
    if(edit){edit=undefined;flip.reset();paint();return;}
    save(n);running=false;clearInterval(timer);silence();setTimeout(unbind,0);return;

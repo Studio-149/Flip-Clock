@@ -33,9 +33,20 @@ function drawCards(b:Bitmap,frame:FlipFrame,period:string,height:number){
  }
  if(period)b.text(period,Math.min(b.width-7,x+1),Math.max(0,height-5),3);
 }
+export function frontLabel(s:Scene):string{
+ if(s.editor)return s.editor;
+ if(s.status==="SYNC TIME"||s.status==="TIME CHECK")return s.status;
+ if(s.mode==="Clock")return s.frontDate?s.date:"";
+ if(s.detail==="PAUSE FIRST")return s.detail;
+ const mode=s.mode==="Timer"?"TIMER":"WATCH";
+ if(s.status==="RUNNING")return mode+" RUN";
+ if(s.status==="PAUSED")return mode+" PAUSED";
+ if(s.status==="DONE")return mode+" DONE";
+ return mode;
+}
 export function render(s:Scene):Elements{
  const front=new Bitmap(72,16),rear=new Bitmap(140,32);
- const bottom=s.editor?s.editor:s.frontDate?s.date:s.mode==="Clock"?(s.status==="SYNC TIME"||s.status==="TIME CHECK"?s.status:""):s.status;
+ const bottom=frontLabel(s);
  const h=bottom?10:16;
  drawCards(front,s.value,s.period,h);
  drawCards(rear,s.value,s.period,32);

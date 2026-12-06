@@ -122,3 +122,16 @@ test("six-digit clock with AM/PM and full date stays within exact native pixel b
  const a=render({...base,mode:"Timer",period:"",date:"",day:"",frontDate:false,value:{digits:"25:00",phases:[],moving:false},status:"READY",detail:"TIMER READY"});
  assert.ok(a.every(x=>x.type!=="text"||!x.text.includes("2026")));
 });
+
+test("front mode captions disambiguate equal durations without the rear display",async()=>{
+ const {frontLabel}=await import("../src/display.ts");
+ const t={mode:"Timer",status:"RUNNING"};
+ assert.equal(frontLabel(t),"TIMER RUN");
+ assert.equal(frontLabel({...t,mode:"Stopwatch"}),"WATCH RUN");
+ assert.equal(frontLabel({...t,status:"PAUSED"}),"TIMER PAUSED");
+ assert.equal(frontLabel({...t,status:"DONE"}),"TIMER DONE");
+ assert.equal(frontLabel({...t,detail:"PAUSE FIRST"}),"PAUSE FIRST");
+ assert.equal(frontLabel({...t,editor:"SET SECONDS"}),"SET SECONDS");
+ assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,date:"06.12.2026"}),"06.12.2026");
+ assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,status:"TIME CHECK",date:"06.12.2026"}),"TIME CHECK");
+});
