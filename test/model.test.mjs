@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {defaults,preferences,quietAt,dateFormats,faceThemes} from "../src/preferences.ts";
 import {parseTimestamp,localTime,clockText,dateText,frontDateRows,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
-import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS} from "../src/timing.ts";
+import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS,adjustDurationPart} from "../src/timing.ts";
 import {Flipper} from "../src/flip.ts";
 import {render,cardLayout} from "../src/display.ts";
 
@@ -369,6 +369,46 @@ test("every supported Clock face preserves its fixed regions and face colors dur
     }
    }
    assert.deepEqual(rows(scene,f.frame(1500)),still,theme+" settled frame contains remnants");
+  }
+ }
+});
+
+test("duration fields stop at the ends instead of wrapping to 99 hours",()=>{
+ assert.equal(adjustDurationPart(0,0,-1),0);
+ assert.equal(adjustDurationPart(99,0,1),99);
+ assert.equal(adjustDurationPart(0,1,-29),0);
+ assert.equal(adjustDurationPart(58,2,12),59);
+ assert.equal(adjustDurationPart(25,1,-2),23);
+});
+
+test("timing faces keep the same full-height numbers across ready, run, pause and done",()=>{
+ const value={digits:"07:42",phases:[],moving:false}, states=["READY","RUNNING","PAUSED","DONE"];
+ for(const theme of faceThemes)for(const mode of ["Timer","Stopwatch"]){
+  const frames=states.map(status=>render({mode,theme,period:"",date:"",day:"",frontDate:false,status,detail:"",footer:"",other:"",value})[0].data.split("\n").slice(-16));
+  const digits=frames.map(p=>p.map(row=>row.slice(0,58)).join(""));
+  assert.equal(new Set(digits).size,1);
+  assert.equal(new Set(frames.map(p=>p.map(row=>row.slice(59)).join(""))).size,4);
+  assert.ok(frames.every(p=>p.length===16&&p.every(row=>row.length===72)));
+ }
+});
+
+test("long countdown stays six digits through the hour boundary and zero",()=>{
+ assert.equal(durationText(359999000,true,true),"99:59:59");
+ assert.equal(durationText(3600000,true,true),"01:00:00");
+ assert.equal(durationText(3599000,true,true),"00:59:59");
+ assert.equal(durationText(0,true,true),"00:00:00");
+ assert.equal(durationText(3599000),"59:59");
+ assert.equal(durationText(3600000),"01:00:00");
+});
+
+test("all ten numerals remain distinct in each narrow six-digit slot",()=>{
+ for(const theme of faceThemes){
+  const frames=Array.from({length:10},(_,i)=>{
+   const pair=String(i).repeat(2);
+   return render({mode:"Timer",theme,period:"",date:"",day:"",frontDate:false,status:"RUNNING",detail:"",footer:"",other:"",value:{digits:[pair,pair,pair].join(":"),phases:[],moving:false}})[0].data.split("\n").slice(-16);
+  });
+  for(const x of [3,10,22,29,41,48]){
+   assert.equal(new Set(frames.map(rows=>rows.map(r=>r.slice(x,x+6)).join(""))).size,10);
   }
  }
 });

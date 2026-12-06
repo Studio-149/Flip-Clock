@@ -49,11 +49,14 @@ export function frontLabel(s:Scene):string{
 }
 export function render(s:Scene):Elements{
  const rich=isInstrumentTheme(s.theme)&&s.mode==="Clock"&&!s.status&&(!s.editor||s.editor===faceNames[s.theme])?s.theme:null;
- const front=rich?instrumentFace(s.value,s.period,rich,!!s.frontSeconds,s.frontDate?s.date:""):new Bitmap(72,16);
+ const duration=isInstrumentTheme(s.theme)&&s.mode!=="Clock"&&/^\d{2}:\d{2}(?::\d{2})?$/.test(s.value.digits)&&(!s.editor||s.field!==undefined)?s.theme:null;
+ const face=rich??duration;
+ const front=rich?instrumentFace(s.value,s.period,rich,!!s.frontSeconds,s.frontDate?s.date:""):
+  duration&&s.mode!=="Clock"?instrumentFace(s.value,"",duration,false,"",{mode:s.mode,state:s.status,field:s.field}):new Bitmap(72,16);
  const bottom=frontLabel(s);
  const h=bottom?10:16;
- if(!rich)drawCards(front,s.value,s.period,h);
- if(bottom&&!rich){
+ if(!face)drawCards(front,s.value,s.period,h);
+ if(bottom&&!face){
   const v=fit(bottom,70);front.text(v,Math.max(1,Math.floor((72-textWidth(v))/2)),11,s.status==="DONE"?3:4);
  }
  const white="#FFFFFFFF",greyColor="#B8B8B8FF";
@@ -61,9 +64,9 @@ export function render(s:Scene):Elements{
  const rearSeconds=rich?s.value.digits.split(":")[2]??"": "";
  const rearTime=rich?s.value.digits.slice(0,5):s.value.digits;
  return [
-  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(rich?instrumentColors[rich]:colors[isInstrumentTheme(s.theme)?"classic":s.theme]),z_index:0},
+  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(face?instrumentColors[face]:colors[isInstrumentTheme(s.theme)?"classic":s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-  {type:"text",id:"rear-cards",display:"back",text:rearTime+(s.period?" "+s.period:""),font:rich?"extra_large":"large",x:4,y:18,align:"top_left",color:white,z_index:1},
+  {type:"text",id:"rear-cards",display:"back",text:rearTime+(s.period?" "+s.period:""),font:face?"extra_large":"large",x:4,y:18,align:"top_left",color:white,z_index:1},
   {type:"text",id:"rear-mode",display:"back",text:rich?"FLIP CLOCK":s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
   line("rear-other",s.other,3,"top_right",144),
   {...line("rear-seconds",rearSeconds,25,"top_right",142),font:"bold"},

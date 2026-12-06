@@ -69,3 +69,9 @@ The front detail well is intentionally unlabeled. A two-digit reading without a 
 The earlier short-date rule is superseded. The front uses the same full selected date as the rear, wrapping around the year without removing digits. Day/month order and their separator remain visible, including the ISO year-first order. With seconds, two compact date lines sit below a separate seconds line. Two- and four-digit year formats must remain visibly distinct.
 
 The moving flap must use only colors already on that face. Its edge and printed digit colors come from the stationary leaves, not a separate highlight hue. Tests compare fixed regions, actual palette colors, and settled pixels at normal minute, hour and midnight carries for all faces and layouts.
+
+## Timer and Stopwatch use the chosen face
+
+The old Timer/Stopwatch banner is superseded. The front uses full-height paired cards and a small T or S badge with a ready, running, paused or finished glyph. The rear keeps the full state and instructions. Timers set for at least an hour keep six digits all the way to zero; shorter timers and the stopwatch stay compact when no hours are present. The custom editor highlights one of Hours, Minutes or Seconds and asks for a final review. Field endpoints clamp rather than wrapping.
+
+The optional completion cue is an original 2.46-second four-note sequence inspired by a railway announcement. A click already in flight cannot replace or drop a completion cue. Leaving the app or using Back to dismiss the finished screen stops it. Audio remains off unless opted in and respects quiet hours.

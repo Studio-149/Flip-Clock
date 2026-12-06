@@ -2,7 +2,7 @@
   "format_version": 1,
   "id": "dev.studio149.flipclock",
   "name": "Flip Clock",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "api_version": "27.16.0",
   "description": "Offline split-flap clock, timer and stopwatch for BUSY Bar.",
   "author": "Studio 149",

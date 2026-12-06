@@ -59,3 +59,8 @@ export function restore(raw:unknown,now:number,epoch:number|null):{timings:Timin
  const timer=one(s.timer,true),watch=one(s.watch,false);
  return {timings:{duration:s.duration,timer,watch},completed:s.timer.state==="running"&&timer.state==="done",uncertain:active&&!usable};
 }
+
+// An end stop is safer than jumping from zero to the maximum on one detent.
+export function adjustDurationPart(value:number,field:number,delta:number):number{
+ return Math.min(field===0?99:59,Math.max(0,value+delta));
+}

@@ -3,7 +3,8 @@ import manifest from "./appmeta/manifest.json";
 import {defaults,preferences,quietAt,faceThemes,faceNames} from "./preferences.ts";
 import type {Preferences,Theme} from "./preferences.ts";
 import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,dayMonth,durationText} from "./time.ts";
-import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets} from "./timing.ts";
+import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets,adjustDurationPart} from "./timing.ts";
+import {ClockAudio} from "./audio.ts";
 import {Flipper} from "./flip.ts";
 import {render} from "./display.ts";
 import type {Mode,Scene} from "./display.ts";
@@ -16,7 +17,7 @@ function main():void{
  let p:Preferences={...defaults},themeOverride:Theme|undefined;
  let timing=fresh(),mode:Mode="Clock",edit:Editor|undefined;
  let running=true,loaded=false,busy=false,nextTime=0,nextSettings=0,wallReadOk=false;
- let notice="",noticeUntil=0,doneUntil=0,audioBusy=false,audioUntil=0,audioGeneration=0;
+ let notice="",noticeUntil=0,doneUntil=0;
  let drawing=false,pending=false,lastScene="",ack:Record<string,string>={},retryAt=0,drawMs=0;
  let rawSaved:unknown;
  try{const raw=localStorage.getItem(stateKey);rawSaved=raw?JSON.parse(raw):null;}catch{rawSaved=null;}
@@ -27,16 +28,9 @@ function main():void{
   try{localStorage.setItem(stateKey,JSON.stringify(snapshot(timing,n,wallReadOk?Date.now():0)));}catch{inform("SAVE FAILED",n);}
  }
  function allowed(n:number){const d=wall.local(n);return !quietAt(p,d?d.hour*60+d.minute:null);}
- function silence(){
-  audioGeneration++;
-  if(audioBusy||Date.now()<audioUntil)void device.AudioStop({timeout:500}).catch(()=>undefined);
-  audioUntil=0;
- }
- function cue(name:"flip"|"done",n:number){
-  if(!running||audioBusy||!allowed(n))return;
-  const gen=audioGeneration;audioBusy=true;audioUntil=Date.now()+(name==="done"?900:200);
-  void device.AudioPlay({application_name:manifest.id,path:"sounds/"+name+".snd"},{timeout:500}).then(()=>{audioBusy=false;if(!running||gen!==audioGeneration||!allowed(now()))silence();},()=>{audioBusy=false;});
- }
+ const audio=new ClockAudio(Date.now,cue=>running&&allowed(now())&&(cue==="done"?p.completion:p.clicks),
+  name=>device.AudioPlay({application_name:manifest.id,path:"sounds/"+name+".snd"},{timeout:500}),
+  ()=>device.AudioStop({timeout:500}));
  function load(n:number,epoch:number|null){
   if(loaded)return;
   const restored=restore(rawSaved,n,epoch);timing=restored.timings;rawSaved=null;loaded=true;
@@ -66,7 +60,7 @@ function main():void{
     if(next.theme!==p.theme)themeOverride=undefined;
     if(JSON.stringify(next)!==JSON.stringify(p)){
      const prior=p;p=next;flip.reset();
-     if((prior.clicks&&!p.clicks)||(prior.completion&&!p.completion)||!allowed(now()))silence();
+     if((prior.clicks&&!p.clicks)||(prior.completion&&!p.completion)||!allowed(now()))audio.silence();
     }
    }
   }catch{
@@ -82,7 +76,7 @@ function main():void{
  function processDone(n:number){
   if(!loaded)return;
   const done=tick(timing,n);
-  if(done.timerDone){save(n);doneUntil=n+3500;flip.reset();if(p.completion)cue("done",n);}
+  if(done.timerDone){save(n);doneUntil=n+3500;flip.reset();audio.finish();}
   if(done.watchDone){save(n);inform("WATCH LIMIT",n);}
  }
  function makeScene(n:number):Scene{
@@ -103,11 +97,11 @@ function main():void{
    status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
    detail=status||date;footer="TURN: MODE   OK: FACE";
   }else if(current==="Timer"){
-   value=durationText(timer,true);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer=timing.timer.state==="running"?"START PAUSE":"START / OK DURATION";
+   value=durationText(timer,true,timing.duration>=3600000);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer=timing.timer.state==="running"?"START PAUSE":"START / OK DURATION";
   }else{
    value=durationText(watch);status=timing.watch.state.toUpperCase();detail="STOPWATCH "+status;footer=timing.watch.state==="running"?"START PAUSE":"START / OK RESET";
   }
-  if(doneUntil>n){value="00:00";status="DONE";detail="TIMER COMPLETE";footer="RETURNING TO VIEW";}
+  if(doneUntil>n){value=durationText(0,true,timing.duration>=3600000);status="DONE";detail="TIMER COMPLETE";footer="RETURNING TO VIEW";}
   if(edit?.kind==="theme"&&doneUntil<=n){
    theme=themes[edit.index];editor=faceNames[theme];detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
   }else if(edit?.kind==="preset"&&doneUntil<=n){
@@ -116,8 +110,8 @@ function main():void{
    detail=editor;day="TURN / OK SELECT";footer="BACK CANCEL";
   }else if(edit?.kind==="custom"&&doneUntil<=n){
    const sec=durationValue(edit.parts);value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
-   editor=["SET HOURS","SET MINUTES","SET SECONDS"][edit.field];field=edit.field;
-   detail=editor;day=sec===0?"NONZERO REQUIRED":"TURN VALUE / OK NEXT";footer="BACK CANCEL";
+   editor=["SET HOURS","SET MINUTES","SET SECONDS","REVIEW TIMER"][edit.field];field=edit.field;
+   detail=editor;day=edit.field===3?"OK SAVE / BACK EDIT":sec===0?"NONZERO REQUIRED":"TURN VALUE / OK NEXT";footer=edit.field===3?"CHECK DURATION":"BACK CANCEL";
   }
   if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
   if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
@@ -126,8 +120,8 @@ function main():void{
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
   // Showing each new second outranks decorative intermediate frames.
   const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
-  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,current==="Clock");
-  if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)cue("flip",n);
+  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,!edit);
+  if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)audio.click();
   return {mode:current,value:flip.frame(n),theme,period,date,day,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
  }
  function paint(){
@@ -152,18 +146,19 @@ function main():void{
   if(!running)return;
   const n=now();if(!loaded&&!(event.key==="back"&&event.action==="short"))return;
   processDone(n);
-  if(doneUntil>n&&(event.key==="encoder"||event.action==="short")){doneUntil=0;flip.reset();paint();return;}
+  if(doneUntil>n&&(event.key==="encoder"||event.action==="short")){if(event.key==="back")audio.silence();doneUntil=0;flip.reset();paint();return;}
   if(event.key==="encoder"){
    if(edit?.kind==="theme")edit.index=cycle(edit.index,event.delta,themes.length);
    else if(edit?.kind==="preset")edit.index=cycle(edit.index,event.delta,presets.length+2);
-   else if(edit?.kind==="custom"){const i=edit.field;edit.parts[i]=cycle(edit.parts[i],event.delta,i===0?100:60);}
+   else if(edit?.kind==="custom"){const i=edit.field;if(i<3)edit.parts[i]=adjustDurationPart(edit.parts[i],i,event.delta);}
    else changeMode(event.delta);
    paint();return;
   }
   if(event.action!=="short")return;
   if(event.key==="back"){
+   if(edit?.kind==="custom"&&edit.field===3){edit.field=2;paint();return;}
    if(edit){edit=undefined;flip.reset();paint();return;}
-   save(n);running=false;clearInterval(timer);silence();setTimeout(unbind,0);return;
+   save(n);running=false;clearInterval(timer);audio.silence();setTimeout(unbind,0);return;
   }
   if(event.key==="start"){
    if(!edit){
@@ -179,7 +174,8 @@ function main():void{
     }else rearm(edit.index===presets.length+1?timing.duration:presets[edit.index]*1000,n);
    }else if(edit?.kind==="custom"){
     if(edit.field<2)edit.field++;
-    else if(durationValue(edit.parts)>0)rearm(durationValue(edit.parts)*1000,n);
+    else if(edit.field===2&&durationValue(edit.parts)>0)edit.field=3;
+    else if(edit.field===3)rearm(durationValue(edit.parts)*1000,n);
     else inform("NONZERO REQUIRED",n);
    }else if(mode==="Clock"){edit={kind:"theme",index:themes.indexOf(themeOverride??p.theme)};}
    else if(mode==="Timer"){
@@ -190,7 +186,7 @@ function main():void{
   paint();
  }
  const unbind=listen("input",handle);
- const timer=setInterval(()=>{const n=now();processDone(n);void poll();paint();},100);
+ const timer=setInterval(()=>{const n=now();processDone(n);audio.update();void poll();paint();},100);
  paint();void poll();
 }
 main();

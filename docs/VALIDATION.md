@@ -92,3 +92,9 @@ The exact archive (`ca22f605d5cc3c74401a569fc28f3f3505139962d76d69e3b9fe5cf2f6fc
 On the physical Bar, current Setup had date and seconds on the front and DD.MM.YYYY selected. Natural minute rollovers on Graphite Twin, Ivory Counter, and Night Station matched the entire expected moving and settled frames, including the stationary auxiliary panel and palette. Time between the first matched intermediate and first accepted settled frame was 641/535/644 ms respectively. The physical clock and saved app settings were not changed. Timer and Stopwatch remained selectable (791/673 ms remote observations). Graphite Twin was left open.
 
 A separate 25-second Graphite sample with both front details enabled showed 25 consecutive one-second changes with none skipped. Native Catalog captures were refreshed from the final exact build.
+
+## 0.1.11 full-height timing faces and Bahnhof cue
+
+The exact installed archive (`9044b60646a87de63b29cb582bd1f24ea14066c3ca49f93a79059b4a8e9731da`) passed typecheck, 42 focused tests and 71 stock firmware 1.5.1 emulator checks. The native hour timer showed 01:00:00 and kept all six digits below one hour. Re-arming a short timer restored four digits. The emulator played the exact 2.46-second chime with flip clicks enabled, stopped it after Back at 1.1 seconds, and did not replay it. A focused fixture separately covers completion competing with a pending click request.
+
+The physical Bar matched the new Timer and Stopwatch badges and returned to Clock. Existing Setup values, the saved timing data and unrelated apps were unchanged. Sound behavior was measured with the emulator speaker; there was no acoustic measurement of the physical speaker. The Timer, completion and Stopwatch Catalog captures use the revised native faces. No Catalog submission was made.

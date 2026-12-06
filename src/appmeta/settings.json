@@ -10,7 +10,7 @@
         "theme": {
           "type": "enum",
           "label": "Clock face",
-          "description": "Choose the clock's front face. Timer and Stopwatch use their own layout.",
+          "description": "Choose the face and its materials for Clock, Timer, and Stopwatch.",
           "default": "graphite",
           "options": [
             {

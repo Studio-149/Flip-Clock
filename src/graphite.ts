@@ -32,7 +32,8 @@ export const instrumentColors:Record<InstrumentTheme,string[]> = {
         "#EBE5CD","#C9D2C0","#0D1718","#3A5654","#7C9B89","#DCE1C6"]
 };
 const seam=8;
-export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,date:string):Bitmap{
+export type DurationFace={mode:"Timer"|"Stopwatch";state:string;field?:number};
+export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,date:string,duration?:DurationFace):Bitmap{
  const b=new Bitmap(72,16);
  const seconds=showSeconds?(frame.digits.split(":")[2]??""):"";
  const rows=frontDateRows(date),compact=!!(seconds||rows);
@@ -48,7 +49,8 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
   b.rect(x,seam,1,1,1);b.rect(end,seam,1,1,1);
 
  };
- const pair=(x:number,begin:number,width:number)=>{
+ const pair=(x:number,begin:number,width:number,digitWidth=7,inset=compact?3:5,stride=compact?10:13)=>{
+  const focus=duration?.field===begin/3,dimmed=duration?.field!==undefined&&duration.field<3&&!focus;
   if(theme!=="night")panel(x,width);
   const phase=frame.from&&frame.phases.slice(begin,begin+2).find(n=>n===5||n===6)||0;
   const line=(face:string,y:number,glyphY:number,ink:number)=>{
@@ -56,7 +58,7 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
    if(row<0||row>=11||y===seam)return;
    for(let col=0;col<2;col++){
     const bits=type[face[begin+col]]?.[row]??(row===5?"1111111":"0000000");
-    for(let i=0;i<7;i++)if(bits[i]==="1")b.rect(x+(compact?3:5)+col*(compact?10:13)+i,y,1,1,ink);
+    for(let i=0;i<digitWidth;i++)if(bits[Math.floor(i*7/digitWidth)]==="1")b.rect(x+inset+col*stride+i,y,1,1,dimmed?5:ink);
    }
   };
   const top=phase&&frame.from?frame.from:frame.digits;
@@ -75,7 +77,34 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
    b.rect(x+1,seam-height,width-2,1,4);
    for(let y=1;y<height;y++)line(frame.digits,seam-height+y,2+Math.floor(y*6/height),6);
   }
+  if(focus){
+   b.rect(x+2,1,width-4,1,6);
+   b.rect(x+2,14,width-4,1,7);
+  }
  };
+ if(duration){
+  const long=frame.digits.length===8;
+  if(theme==="night")panel(1,56);
+  if(long){
+   for(let i=0;i<3;i++)pair(1+i*19,i*3,17,6,2,7);
+  }else{
+   pair(1,0,26,7,4,11);pair(30,3,26,7,4,11);
+  }
+  for(const x of (long?[18,37]:[28])){
+   b.rect(x,5,1,1,7);b.rect(x,11,1,1,7);
+  }
+  const ink=theme==="ivory"?14:7,dim=theme==="ivory"?13:4;
+  b.rect(59,0,13,16,dim);b.rect(60,1,11,14,theme==="ivory"?12:0);
+  const title=duration.field===undefined?(duration.mode==="Timer"?"T":"S"):["HR","MIN","SEC","OK"][duration.field];
+  if(title)b.text(title,60+Math.floor((11-(title.length*4-1))/2),2,ink);
+  const shape=duration.field===3||duration.state==="DONE"?["00001","00001","10010","01100","01000"]:
+   duration.field!==undefined?["00100","01110","00000","01110","00100"]:
+   duration.state==="RUNNING"?["10000","11100","11111","11100","10000"]:
+   duration.state==="PAUSED"?["11011","11011","11011","11011","11011"]:
+   ["00100","01010","10001","01010","00100"];
+  for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(shape[y][x]==="1")b.rect(63+x,9+y,1,1,ink);
+  return b;
+ }
  if(theme==="night"){
   panel(1,compact?47:70);
   if(compact){pair(1,0,23);pair(25,3,23);}

@@ -13,7 +13,7 @@ description: |
 
   Turn the wheel to switch to Timer or Stopwatch. Set a timer from a preset or enter hours, minutes, and seconds. Timer and Stopwatch run independently while the app is open. If a countdown expires while the app is closed, you see its completion when you reopen it; it cannot ring in the background.
 
-  Flip Clock works offline and stores timing state only on the Bar. Flip clicks and a timer completion sound are optional.
+  Flip Clock works offline and stores timing state only on the Bar. Flip clicks and an original railway-inspired timer chime are optional.
 controls:
   start: Start or pause the selected Timer or Stopwatch. A finished Timer can be started again.
   encoder: Turn to change mode. In a picker, turn to browse faces, presets, or adjust a duration.

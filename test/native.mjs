@@ -64,7 +64,7 @@ try{
   }
   return false;
  }
- const durationMatch=async(mode,status,values,theme="classic")=>{
+ const durationMatch=async(mode,status,values,theme=p.theme)=>{
   const img=await screen();return values.some(v=>img.equals(front({mode,status,theme},v)));
  };
  const launcher=async()=>(await(await req("/_emu/state")).json()).running;
@@ -80,7 +80,13 @@ try{
  await key("ok");await key("down",4);await key("ok");
  check(await until(()=>durationMatch("Timer","READY",["01:00"])),"timer preset selected");
  await key("ok");await key("down",2);await key("ok");
+ await key("down");
+ check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"SET HOURS",field:0},"00:01:00"))),"one backwards hours detent stays at zero");
  await key("ok");await key("down");await key("ok");await key("up",10);await key("ok");
+ check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"REVIEW TIMER",field:3},"00:00:10"))),"custom duration shows a review before saving");
+ await key("back");
+ check(await until(async()=>(await screen()).equals(front({mode:"Timer",theme:p.theme,status:"READY",editor:"SET SECONDS",field:2},"00:00:10"))),"Back from review edits seconds without saving");
+ await key("ok");await key("ok");
  check(await until(()=>durationMatch("Timer","READY",["00:10"])),"custom hours/minutes/seconds accepted");
  await key("start");
  check(await until(()=>durationMatch("Timer","RUNNING",Array.from({length:10},(_,i)=>durationText((i+1)*1000)))),"Start runs timer");
@@ -267,6 +273,46 @@ try{
  check(await until(()=>clockMatches(p),12000),"front ISO date retains its year-first order with seconds");
  await shot("13-iso-date");
  await key("back");check(await until(async()=>await launcher()===null),"date-format fixture exits");
+ // Test the exact final asset with the emulator speaker, not a JS-only mock.
+ const audioAbort=new AbortController(),events=[];
+ const audioStream=await fetch(s.url+"/_emu/events",{signal:audioAbort.signal});
+ assert.ok(audioStream.ok);
+ const audioReader=(async()=>{
+  let tail="";const dec=new TextDecoder();
+  for await(const part of audioStream.body){
+   tail+=dec.decode(part,{stream:true});
+   const records=tail.split("\n\n");tail=records.pop();
+   for(const record of records)if(record.startsWith("event: audio\n")){
+    const payload=record.split("\n").find(x=>x.startsWith("data: "));
+    if(payload)events.push({...JSON.parse(payload.slice(6)),at:Date.now()});
+   }
+  }
+ })().catch(e=>{if(!audioAbort.signal.aborted)throw e;});
+ try{
+  p=await setting({style:"off",completion:true,clicks:true,second_clicks:true,quiet_hours:false});
+  await cli("app","run",id);
+  check(await until(()=>clockMatches(p),6500),"launch for long countdown and sound");
+  await key("up");await key("ok");await key("down");await key("ok");
+  check(await until(()=>durationMatch("Timer","READY",["01:00:00"])),"one-hour preset uses six native digits");
+  await shot("14-timer-hour");
+  await key("start");
+  check(await until(()=>durationMatch("Timer","RUNNING",["00:59:59","00:59:58","00:59:57"]),4500),"first seconds below an hour retain all six digits");
+  await shot("15-timer-below-hour");
+  await key("start");await key("ok");await key("up");await key("ok");
+  await key("down");await key("ok");await key("ok");await key("up",10);await key("ok");await key("ok");
+  check(await until(()=>durationMatch("Timer","READY",["00:10"])),"short timer returns to four digits");
+  // Start the ten-second timer then watch the clock, where second clicks remain enabled.
+  events.length=0;await key("start");await key("down");
+  check(await until(()=>events.some(e=>e.action==="play"&&e.seconds<.1),6000),"native flip clicks play during countdown");
+  check(await until(()=>events.some(e=>e.action==="play"&&Math.abs(e.seconds-2.46)<.005),12000),"native Bahnhof chime starts with clicks enabled");
+  const started=events.find(e=>e.action==="play"&&e.seconds>2);
+  await wait(Math.max(0,1150-(Date.now()-started.at)));
+  await req("/api/input?key=back","POST");
+  check(await until(()=>events.some(e=>e.action==="stop"&&e.at>started.at),750),"Back stops active long chime after 1.1 seconds");
+  const stopped=events.find(e=>e.action==="stop"&&e.at>started.at);
+  check(stopped.at-started.at<2100&&events.filter(e=>e.action==="play"&&e.seconds>2).length===1,"chime stops early and is not replayed");
+  await key("back");check(await until(async()=>await launcher()===null),"audio fixture exits");
+ }finally{audioAbort.abort();await audioReader;}
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

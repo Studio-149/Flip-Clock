@@ -59,10 +59,10 @@ const names:Record<Language,{days:string[];months:string[]}>={
  it:{days:["DOM","LUN","MAR","MER","GIO","VEN","SAB"],months:["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"]}
 };
 export function dayMonth(d:Local,lang:Language):string{return names[lang].days[d.weekday]+" "+pad(d.day)+" "+names[lang].months[d.month-1];}
-export function durationText(ms:number,remaining=false):string{
+export function durationText(ms:number,remaining=false,forceHours=false):string{
  const n=Math.max(0,Math.min(359999,remaining?Math.ceil(ms/1000):Math.floor(ms/1000)));
  const mm=pad(Math.floor(n/60)%60),ss=pad(n%60);
- return n>=3600?pad(Math.floor(n/3600))+":"+mm+":"+ss:mm+":"+ss;
+ return (n>=3600||forceHours)?pad(Math.floor(n/3600))+":"+mm+":"+ss:mm+":"+ss;
 }
 
 // A line break replaces the separator before/after the year. Keep the chosen
