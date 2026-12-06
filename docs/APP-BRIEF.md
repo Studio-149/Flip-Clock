@@ -1,6 +1,6 @@
 # Flip Clock — product and UX brief
 
-The [decision record](DECISIONS.md) owns agreed scope and provisional defaults. The initial 0.0.1 package is a launch/exit probe; this document specifies the intended product, not claims of implemented behavior.
+The [decision record](DECISIONS.md) owns agreed scope and provisional defaults. The initial 0.0.1 probe was replaced by the 0.1.0 implementation. This brief describes the intended product; consult VALIDATION.md for actual evidence and provisional choices.
 
 ## One visual language across three modes
 

@@ -13,3 +13,22 @@ The first product implementation is checked in. CI checks the clean build, origi
 - [ ] Rebuild from clean lock, focused model tests, stock emulator checks, sustained hardware run and user playtest. Original native icons, native synthetic/controlled screenshots, package limits, bundled licenses and current catalog preflight. Record version/SHA and exact results; no submission without authorization.
 
 The prior concept photographs are illustrations only. Launcher icon PNGs are exact native dimensions; visual acceptance on hardware is still pending.
+
+
+## Observed verification, 6 December 2026
+
+The first implementation at `dac193081ce1a2a1db267e307cfc61b97da6232f` passed [16 focused tests and clean build](https://github.com/Studio-149/Flip-Clock/actions/runs/47675444599) and [21 native emulator checks](https://github.com/Studio-149/Flip-Clock/actions/runs/47675444510). The intermediate rear-strip optimization (`5eabf1c`) passed focused tests but failed the native launch/time display check. The optimization was reverted; its failure cause was not established. Do not describe that experiment as a successful performance improvement.
+
+The current tested development source is [`30bb501c9c0b3d945d879577f91859cbcca0a0eb`](https://github.com/Studio-149/Flip-Clock/commit/30bb501c9c0b3d945d879577f91859cbcca0a0eb). Runtime renderer is restored to the first passing implementation, with added native motion checks and failure diagnostics.
+
+| Verification | Observed outcome |
+| --- | --- |
+| Locked install, typecheck, unit tests, package build | [PASS — 16 focused tests](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893754) |
+| Official stock firmware 1.5.1 / API 27.16.0 | [PASS — 24 native checks](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893843) |
+| Actual native PNGs and report | [Artifact](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893843/artifacts/15997764256) |
+| Physical BUSY Bar | Not run in this implementation session |
+| Catalog preflight / submission | Not run / not filed |
+
+Native checks exercise actual device wall time, wheel navigation, preset and custom 10-second timer, independent stopwatch, completion overlay and return, pause/reset, localized 12-hour seconds/date layout, all three themes via settings, reopen into Clock, running stopwatch restoration, compressed seconds flip frame, Off mode and actual launcher exit. Most interaction checks use Off for deterministic pixel comparison. Pure model tests cover all animation styles, midnight/noon, leap date, DST offset boundaries, nine date formats, six compact language labels, quiet hours, independent timing, corrupted state and pixel dimensions. Only a classic seconds transition is directly checked as native animation; the full-board and roll animation feel, real speaker timing, all physical layouts, native settings editing and calibrated timekeeping remain hardware/playtest work.
+
+Known tradeoffs: the compact labels transliterate accents; the temporary theme picker doesn't change native Setup; the renderer coalesces frames and falls back to static when draws are slow. Device wall-time offset is resynchronized about every 15 seconds. Durations use observed Date.now differences (no verified monotonic device API); negative or >5-minute jumps are ignored while running, smaller forward corrections may affect elapsed timing. Reopening derives elapsed from saved and current UTC anchors, and pauses uncertain sessions. No background alarm guarantee. No external service or live household hardware was modified.

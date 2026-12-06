@@ -2,7 +2,7 @@
 
 A little mechanical clock for your desk. Three modes, three faces, one satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.0 — first development implementation. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.0 — implemented and ready for physical playtest. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
@@ -38,3 +38,7 @@ No private Lab checkout is necessary to build. Test the final app on stock firmw
 Turn the wheel to select Clock, Timer or Stopwatch. Start/Pause operates only the selected timing mode. OK on Clock previews a temporary theme (native Setup remains the persistent default); on Timer opens presets/custom duration or re-arm when paused/stopped; on Stopwatch resets only while not running. In an editor turn to adjust, OK selects/advances, Back cancels; Start does not start a timer while editing. Back otherwise exits. Timer completion temporarily overlays any view, then returns. An input may dismiss the completion frame. The first playtest must settle the controls before release.
 
 Clock time is synchronized with the local `/api/time` timestamp and offset at launch and about every 15 seconds. The runtime has no verified monotonic timer API here; duration anchors use observed `Date.now()` differences, skipping negative or over-five-minute discontinuities while open. Smaller forward clock changes may affect elapsed timing. Reopening restores from a validated UTC timestamp and pauses a saved running session if time is uncertain. This is not a calibrated stopwatch or background alarm. Compact weekday/month labels use documented ASCII transliterations. Display animation shortens or falls back to static when draw acknowledgements are slow. Sounds are optional and off by default. See [validation](docs/VALIDATION.md) for what actually passed.
+
+## Verified development build
+
+[16 focused tests and clean build](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893754) · [24 official emulator checks](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893843) · [Native front/rear PNG captures and report](https://github.com/Studio-149/Flip-Clock/actions/runs/47675893843/artifacts/15997764256). The exact tested source is [`30bb501`](https://github.com/Studio-149/Flip-Clock/commit/30bb501c9c0b3d945d879577f91859cbcca0a0eb). Actual physical timing, animation and controls still need the owner's playtest; this evidence does not establish a release candidate.
