@@ -1,4 +1,8 @@
-export type Theme="classic"|"station"|"color"|"graphite";
+export type Theme="classic"|"station"|"color"|"graphite"|"ivory"|"night";
+export const faceThemes:Theme[]=["classic","station","color","graphite","ivory","night"];
+export const faceNames:Record<Theme,string>={classic:"CLASSIC",station:"STATION",color:"COLOR",graphite:"GRAPHITE TWIN",ivory:"IVORY COUNTER",night:"NIGHT STATION"};
+export type InstrumentTheme="graphite"|"ivory"|"night";
+export const isInstrumentTheme=(t:Theme):t is InstrumentTheme=>t==="graphite"||t==="ivory"||t==="night";
 export type Style="changed"|"board"|"roll"|"off";
 export type Speed="slow"|"normal"|"fast";
 export type Placement="off"|"rear"|"both";
@@ -17,7 +21,7 @@ function minutes(x:unknown,d:number):number{
 }
 export function preferences(raw:unknown):Preferences{
  const r=obj(raw),a=obj(r.appearance),c=obj(r.clock),an=obj(r.animation),s=obj(r.sound);
- return {theme:pick(a.theme,["classic","station","color","graphite"],"classic"),style:pick(an.style,["changed","board","roll","off"],"changed"),speed:pick(an.speed,["slow","normal","fast"],"normal"),
+ return {theme:pick(a.theme,faceThemes,"classic"),style:pick(an.style,["changed","board","roll","off"],"changed"),speed:pick(an.speed,["slow","normal","fast"],"normal"),
  hour12:c.time_format==="12h",seconds:bool(c.show_seconds,true),placement:pick(c.date_placement,["off","rear","both"],"rear"),date:pick(c.date_format,dateFormats,"DD.MM.YYYY"),language:pick(c.date_language,["en","de","tr","fr","es","it"],"en"),
  clicks:bool(s.clicks,false),secondClicks:bool(s.second_clicks,false),completion:bool(s.completion,false),quiet:bool(s.quiet_hours,true),quietStart:minutes(s.quiet_start,defaults.quietStart),quietEnd:minutes(s.quiet_end,defaults.quietEnd)};
 }

@@ -220,3 +220,40 @@ test("the 4 shows its entire crossbar one pixel above the hinge",()=>{
  const rows=render({...scene,value})[0].data.split("\n").slice(-16);
  for(const x of [22,43,56])assert.equal(rows[7].slice(x,x+7),"6666666");
 });
+
+test("Ivory's 60 direct readings are distinct; Night Station keeps a quiet front",()=>{
+ const scene={mode:"Clock",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+ for(const [theme,total] of [["ivory",60],["night",1]]){
+  const outputs=new Set();
+  for(let second=0;second<60;second++){
+   const digits="01:49:"+String(second).padStart(2,"0");
+   const e=render({...scene,theme,value:{digits,phases:[],moving:false}});
+   outputs.add(e[0].data);
+   assert.equal(e.find(x=>x.id==="rear-seconds").text,digits.slice(-2));
+  }
+  assert.equal(outputs.size,total);
+ }
+});
+
+test("Ivory and Night remain unique through all minute readings in 12h and 24h",()=>{
+ for(const theme of ["ivory","night"])for(const hour12 of [false,true])for(const showSeconds of [false,true]){
+  const outs=new Set();
+  for(let m=0;m<1440;m++){
+   const h=Math.floor(m/60),hh=hour12?(h%12||12):h;
+   const digits=String(hh).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+(showSeconds?":07":"");
+   const s={mode:"Clock",theme,period:hour12?(h>=12?"PM":"AM"):"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:"",value:{digits,phases:[],moving:false}};
+   const out=render(s)[0].data;assert.ok(!outs.has(out),theme+" "+digits+" "+s.period);outs.add(out);
+  }
+  assert.equal(outs.size,1440);
+ }
+});
+
+test("the Classic full and compact card heights distinguish 0 from 8 and show the 4 crossbar",()=>{
+ for(const mode of ["Clock","Timer","Stopwatch"]){
+  const scene={mode,theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+  const draw=digits=>render({...scene,value:{digits,phases:[],moving:false}})[0].data;
+  assert.notEqual(draw("00:00"),draw("08:08"));
+  const four=draw("04:44").split("\n").slice(-16);
+  assert.ok(four.slice(0,mode==="Clock"?8:5).some(row=>row.includes(mode==="Clock"?"3333333":"333333")));
+ }
+});

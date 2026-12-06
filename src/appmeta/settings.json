@@ -5,12 +5,12 @@
     "appearance": {
       "type": "group",
       "label": "Appearance",
-      "description": "Select the visual style for all three modes.",
+      "description": "Pick a Clock face. Timer and Stopwatch use the Classic layout with Graphite Twin, Ivory Counter, and Night Station.",
       "fields": {
         "theme": {
           "type": "enum",
           "label": "Theme",
-          "description": "Graphite Twin gives Clock two front cards. Its seconds and optional date are shown on the rear only.",
+          "description": "Graphite Twin and Night Station show seconds on the rear; Ivory Counter has a separate front seconds window. These three keep the date on the rear.",
           "default": "classic",
           "options": [
             {
@@ -28,6 +28,14 @@
             {
               "value": "graphite",
               "label": "Graphite Twin"
+            },
+            {
+              "value": "ivory",
+              "label": "Ivory Counter"
+            },
+            {
+              "value": "night",
+              "label": "Night Station"
             }
           ]
         }

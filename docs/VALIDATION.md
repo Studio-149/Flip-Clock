@@ -62,3 +62,11 @@ The installed archive (`5fb4a884edd6e4e07cf26ed508ebd075d519c8136307dd4088cbbfb7
 ## 0.1.5 Graphite typography and hardware review
 
 The exact archive (`3b4d78f78180e2ada8c87774b23f0e6932e3a2f6240d4e869914e1b09138d025`) passed typecheck, package build, 23 focused tests and 35 stock emulator checks. Tests prove distinct settled pixel output for all 1,440 minutes in each display format and explicitly check the visible crossbar of the 4. The Bar showed the full paired minute leaf lift and the final face about 0.42 s apart in a natural rollover. The rear changed 13 times in 12 s (longest observed gap 1.114 s), and the remote Timer/Stopwatch transitions took 591/584 ms. Native front and rear captures were reviewed, including typography, the full leaf edge and the separation between time, seconds and date. The app retained timing data, defaults and unrelated apps. This is a hardware-tested visual development candidate, not a catalog submission.
+
+## 0.1.6 six-face playtest
+
+The exact development archive (`0f23d0fc32e557777d4c5c9bd508243c9e3473114f1e083296133c99561a43c5`) passed typecheck, 26 focused checks, and package build. Those checks include all minute values in both formats for the new faces, 60 distinct front counter values in Ivory, the stationary Night Station front, and the 0/8 and 4 seam regressions for the original cards.
+
+On the physical Bar, all six wheel previews matched the exact native pixel output. Ivory displayed 13 consecutive seconds steps without a skip; Night Station's rear seconds advanced while the front stayed still. Timer and Stopwatch remained selectable (observed 577 ms and 559 ms to the matching front screens). Graphite Twin was left open, with the user's persistent default, saved timing data and unrelated apps unchanged. The gallery is generated from the same renderer but uses illustrative time and mode inputs. No Catalog submission was made.
+
+The same archive passed 43 stock firmware 1.5.1 emulator checks. Both new faces were rendered, shown in their paired minute transition and settled correctly. Their differing front-seconds behavior was verified separately, including rear ticks in both. The native fixture sets only its disposable emulator's clock.

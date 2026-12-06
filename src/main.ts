@@ -1,13 +1,13 @@
 import {device} from "@shared/device";
 import manifest from "./appmeta/manifest.json";
-import {defaults,preferences,quietAt} from "./preferences.ts";
+import {defaults,preferences,quietAt,faceThemes,faceNames,isInstrumentTheme} from "./preferences.ts";
 import type {Preferences,Theme} from "./preferences.ts";
 import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,dayMonth,durationText} from "./time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets} from "./timing.ts";
 import {Flipper} from "./flip.ts";
 import {render} from "./display.ts";
 import type {Mode,Scene} from "./display.ts";
-const modes:Mode[]=["Clock","Timer","Stopwatch"],themes:Theme[]=["classic","station","color","graphite"];
+const modes:Mode[]=["Clock","Timer","Stopwatch"],themes=faceThemes;
 const stateKey="timing-v1";
 const cycle=(n:number,d:number,total:number)=>((n+d)%total+total)%total;
 type Editor={kind:"theme";index:number}|{kind:"preset";index:number}|{kind:"custom";field:number;parts:number[]};
@@ -109,7 +109,7 @@ function main():void{
   }
   if(doneUntil>n){value="00:00";status="DONE";detail="TIMER COMPLETE";footer="RETURNING TO VIEW";}
   if(edit?.kind==="theme"&&doneUntil<=n){
-   theme=themes[edit.index];editor=theme==="graphite"?"GRAPHITE TWIN":theme.toUpperCase();detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
+   theme=themes[edit.index];editor=faceNames[theme];detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
   }else if(edit?.kind==="preset"&&doneUntil<=n){
    const sec=presets[edit.index];value=durationText(sec===undefined?timing.duration:sec*1000,true);
    editor=edit.index===presets.length?"CUSTOM":edit.index===presets.length+1?"RE-ARM":"PRESET "+String(edit.index+1);
@@ -121,7 +121,7 @@ function main():void{
   }
   if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
   if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
-  const style=edit||drawMs>(current==="Clock"?520:380)?"off":current==="Clock"&&theme==="graphite"&&p.style==="roll"?"changed":p.style;
+  const style=edit||drawMs>(current==="Clock"?520:380)?"off":current==="Clock"&&isInstrumentTheme(theme)&&p.style==="roll"?"changed":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
   // Showing each new second outranks decorative intermediate frames.

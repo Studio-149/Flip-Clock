@@ -46,3 +46,12 @@ Graphite Twin is an optional Clock face with one hours card and one minutes card
 The [official Clock](https://apps.busy.app/apps/app.busy.clock) is the clarity benchmark. [Nixie Clock](https://apps.busy.app/apps/me.negenii.nixie) and [Blocks Clock](https://apps.busy.app/apps/me.negenii.blocks-clock) already offer expressive full-time animation. Do not compete by adding constant movement or filling the face with modes. Graphite Twin is a two-leaf instrument: strong time at a glance, a quiet front, visible mechanism on the minute, with seconds, date and controls on the rear. Keep the screen hierarchy and cadence when judging new details.
 
 The first Graphite font let the fixed seam hide every distinguishing pixel of a few 0/8 combinations. The replacement uses glyphs drawn at seven-pixel width and a test that compares actual settled pixels for every minute in both time formats. The front bearings stay fixed while the full moving leaf briefly catches a contrasting edge. The rear reserves a small separate readout for seconds instead of appending them to the main number.
+
+## Face selection: six finished front layouts
+
+The original Classic Flip, Station Board and Color Tiles stay as individual-digit choices, including their Timer and Stopwatch palettes. Graphite Twin, Ivory Counter and Night Station each use a paired minute flap and share the same tested Clock and timing logic:
+- Graphite Twin: two broad graphite leaves, no separator, rear-only seconds when enabled.
+- Ivory Counter: contrasting dark numerals on light separate leaves; a dedicated, instant front seconds window when seconds are enabled. Without seconds, the two cards center as a pair.
+- Night Station: one continuous teal housing with a shared seam and centered separator; rear-only seconds when enabled.
+
+The three instrument faces show the date on the rear and fall back to Classic for Timer and Stopwatch. The front-face gallery includes all six Clock options, sampled motion, and the three original timing palettes. Its pixels come directly from the app renderer; the times and timer states are illustrative.

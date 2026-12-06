@@ -1,12 +1,13 @@
 import type {device} from "@shared/device";
-import type {Theme} from "./preferences.ts";
+import {faceNames,isInstrumentTheme} from "./preferences.ts";
+import type {Theme,InstrumentTheme} from "./preferences.ts";
 import type {FlipFrame} from "./flip.ts";
 import {Bitmap,fit,textWidth} from "./pixels.ts";
-import {graphiteFace,graphiteColors} from "./graphite.ts";
+import {instrumentFace,instrumentColors} from "./graphite.ts";
 export type Mode="Clock"|"Timer"|"Stopwatch";
 export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;day:string;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number};
 export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
-const colors:Record<Exclude<Theme,"graphite">,string[]>={
+const colors:Record<Exclude<Theme,InstrumentTheme>,string[]>={
  classic:["#000000","#393A3D","#28292C","#F6E3BF","#D4A45B","#393A3D","#28292C","#141519","#17191C"],
  station:["#000000","#352410","#281C0C","#FFB633","#B97922","#352410","#281C0C","#110B05","#1B1005"],
  color:["#000000","#245357","#183F45","#F6E3BF","#EAB052","#76501E","#513411","#12252B","#142F32"]
@@ -47,30 +48,30 @@ export function frontLabel(s:Scene):string{
  return mode;
 }
 export function render(s:Scene):Elements{
- const isGraphite=s.theme==="graphite"&&s.mode==="Clock"&&!s.status&&(!s.editor||s.editor==="GRAPHITE TWIN");
- const front=isGraphite?graphiteFace(s.value,s.period):new Bitmap(72,16);
+ const rich=isInstrumentTheme(s.theme)&&s.mode==="Clock"&&!s.status&&(!s.editor||s.editor===faceNames[s.theme])?s.theme:null;
+ const front=rich?instrumentFace(s.value,s.period,rich):new Bitmap(72,16);
  const bottom=frontLabel(s);
  const h=bottom?10:16;
- if(!isGraphite)drawCards(front,s.value,s.period,h);
- if(bottom&&!isGraphite){
+ if(!rich)drawCards(front,s.value,s.period,h);
+ if(bottom&&!rich){
   const v=fit(bottom,70);front.text(v,Math.max(1,Math.floor((72-textWidth(v))/2)),11,s.status==="DONE"?3:4);
  }
  const white="#FFFFFFFF",greyColor="#B8B8B8FF";
  const line=(id:string,text:string,y:number,align:"top_left"|"top_right"="top_left",x=3)=>({type:"text" as const,id,display:"back" as const,text:text.slice(0,32)||" ",font:"small" as const,x,y,align,color:greyColor,z_index:2});
- const rearSeconds=isGraphite?s.value.digits.split(":")[2]??"": "";
- const rearTime=isGraphite?s.value.digits.slice(0,5):s.value.digits;
+ const rearSeconds=rich?s.value.digits.split(":")[2]??"": "";
+ const rearTime=rich?s.value.digits.slice(0,5):s.value.digits;
  return [
-  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(isGraphite?graphiteColors:colors[s.theme==="graphite"?"classic":s.theme]),z_index:0},
+  {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(rich?instrumentColors[rich]:colors[isInstrumentTheme(s.theme)?"classic":s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-  {type:"text",id:"rear-cards",display:"back",text:rearTime+(s.period?" "+s.period:""),font:isGraphite?"extra_large":"large",x:4,y:18,align:"top_left",color:white,z_index:1},
-  {type:"text",id:"rear-mode",display:"back",text:isGraphite?"FLIP CLOCK":s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
+  {type:"text",id:"rear-cards",display:"back",text:rearTime+(s.period?" "+s.period:""),font:rich?"extra_large":"large",x:4,y:18,align:"top_left",color:white,z_index:1},
+  {type:"text",id:"rear-mode",display:"back",text:rich?"FLIP CLOCK":s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
   line("rear-other",s.other,3,"top_right",144),
   {...line("rear-seconds",rearSeconds,25,"top_right",142),font:"bold"},
-  {type:"rectangle",id:"rear-rule",display:"back",x:isGraphite?4:0,y:isGraphite?47:0,width:isGraphite?138:1,height:1,
-   fill:"solid",fill_colors:[isGraphite?"#3B3B3BFF":"#000000FF"],border_width:0,z_index:1},
+  {type:"rectangle",id:"rear-rule",display:"back",x:rich?4:0,y:rich?47:0,width:rich?138:1,height:1,
+   fill:"solid",fill_colors:[rich?"#3B3B3BFF":"#000000FF"],border_width:0,z_index:1},
   line("rear-seconds-label",rearSeconds?"SEC":"",42,"top_right",144),
   line("rear-detail",s.detail||s.date,49),
   line("rear-day",s.day||s.status,59),
-  line("rear-footer",isGraphite&&!s.editor?"TURN: MODE   OK: FACE":s.footer,70)
+  line("rear-footer",rich&&!s.editor?"TURN: MODE   OK: FACE":s.footer,70)
  ];
 }

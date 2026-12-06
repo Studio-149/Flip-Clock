@@ -200,6 +200,30 @@ try{
  check(!(await screen(1)).equals(rearBefore)&&(await screen()).equals(frontBefore),"seconds continue on the rear while the Graphite front stays still");
  await shot("10-graphite-clock");
  await key("back");check(await until(async()=>await launcher()===null),"Graphite preview exits to launcher");
+ // Both added faces use the same proven clock/timing core. Verify their actual
+ // native paired rollover and, for Ivory only, a changing front seconds window.
+ for(const theme of ["ivory","night"]){
+  const face={theme};p=await setting({theme,show_seconds:true});
+  await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T01:48:51"+currentOffset),"POST");
+  await cli("app","run",id);
+  check(await until(()=>clockMatches(p),6500),theme+" native settled face");
+  const pair=new Flipper(),pairKey="Clock|"+theme+"|changed|normal|seconds";
+  pair.update("01:48:59",pairKey,"changed","normal",0,true);pair.update("01:49:00",pairKey,"changed","normal",1000,true);
+  const shapes=[front(face,pair.frame(1080)),front(face,pair.frame(1250))];
+  let sawPair=false,landed=false;
+  const end=Date.now()+9500;
+  while(Date.now()<end){
+   const img=await screen();
+   if(shapes.some(shape=>shape.equals(img)))sawPair=true;
+   if(img.equals(front(face,"01:49:00"))||img.equals(front(face,"01:49:01"))){landed=true;if(sawPair)break;}
+   await wait(32);
+  }
+  check(sawPair&&landed,theme+" paired minute flap and exact landing");
+  const before=await screen(),back=await screen(1); await wait(1250);
+  check((!(await screen()).equals(before))===(theme==="ivory")&&!(await screen(1)).equals(back),theme+" correct independent seconds placement");
+  await shot("11-"+theme);
+  await key("back");check(await until(async()=>await launcher()===null),theme+" exits to launcher");
+ }
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){
