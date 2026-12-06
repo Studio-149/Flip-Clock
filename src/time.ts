@@ -65,10 +65,11 @@ export function durationText(ms:number,remaining=false):string{
  return n>=3600?pad(Math.floor(n/3600))+":"+mm+":"+ss:mm+":"+ss;
 }
 
-// The front compartment is five glyphs wide; the rear keeps the full date.
-export function shortDateText(d:Local,format:DateFormat):string{
- const day=pad(d.day),month=pad(d.month);
- if(format==="YYYY-MM-DD")return month+"-"+day;
- const sep=format.includes("/")?"/":format.includes(" ")?" ":".";
- return format.startsWith("MM")?month+sep+day:day+sep+month;
+// A line break replaces the separator before/after the year. Keep the chosen
+// field order and the separator between day and month on the two native rows.
+export function frontDateRows(date:string):[string,string]|null{
+ const m=/^(\d{2}|\d{4})([.\/ -])(\d{2})\2(\d{2}|\d{4})$/.exec(date);
+ if(!m)return null;
+ const [,a,sep,b,c]=m;
+ return a.length===4?[a,b+sep+c]:[a+sep+b,c];
 }

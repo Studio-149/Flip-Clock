@@ -1,5 +1,6 @@
 import {Bitmap} from "./pixels.ts";
 import type {InstrumentTheme} from "./preferences.ts";
+import {frontDateRows} from "./time.ts";
 import type {FlipFrame} from "./flip.ts";
 
 // Drawn at the actual seven-pixel width. Tabular figures with rounded shoulders,
@@ -31,10 +32,10 @@ export const instrumentColors:Record<InstrumentTheme,string[]> = {
         "#EBE5CD","#C9D2C0","#0D1718","#3A5654","#7C9B89","#DCE1C6"]
 };
 const seam=8;
-export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,shortDate:string):Bitmap{
+export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,date:string):Bitmap{
  const b=new Bitmap(72,16);
  const seconds=showSeconds?(frame.digits.split(":")[2]??""):"";
- const compact=!!(seconds||shortDate);
+ const rows=frontDateRows(date),compact=!!(seconds||rows);
  const panel=(x:number,width:number)=>{
   const end=x+width-1;
   b.rect(x+1,1,width-2,7,2);
@@ -63,16 +64,16 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
   for(let y=seam+1;y<=12;y++)line(frame.digits,y,y,7);
 
   if(phase===5&&frame.from){
-   // Lift the whole old lower leaf. The lit leading edge is continuous across both figures.
-   b.rect(x+1,9,width-2,2,9);
-   b.rect(x+1,10,width-2,1,10);
-   line(frame.from,9,10,11);
+   // The whole old leaf lifts, using its own material and ink, not a new accent color.
+   b.rect(x+1,9,width-2,2,3);
+   b.rect(x+1,10,width-2,1,5);
+   line(frame.from,9,10,7);
   }else if(phase===6){
    // The new upper leaf opens above the same stationary hinge.
    const height=4;
-   b.rect(x+1,seam-height,width-2,height,9);
-   b.rect(x+1,seam-height,width-2,1,10);
-   for(let y=1;y<height;y++)line(frame.digits,seam-height+y,2+Math.floor(y*6/height),11);
+   b.rect(x+1,seam-height,width-2,height,2);
+   b.rect(x+1,seam-height,width-2,1,4);
+   for(let y=1;y<height;y++)line(frame.digits,seam-height+y,2+Math.floor(y*6/height),6);
   }
  };
  if(theme==="night"){
@@ -91,18 +92,22 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
  }
 
  if(compact){
-  // Optional data has its own well, separate from the moving leaves.
+  // Three four-pixel readout rows fit with separation when seconds are enabled.
+  // With only the date, two rows use the normal five-pixel face.
   const ink=theme==="ivory"?14:7,dim=theme==="ivory"?13:4;
-  b.rect(51,1,21,14,dim);
-  b.rect(52,2,19,12,theme==="ivory"?12:0);
-  // The number and its separator are more legible than a second row of labels.
-  if(seconds&&shortDate){
-   b.text(seconds,58,2,ink);
-   b.rect(54,8,15,1,dim); b.text(shortDate,52,9,ink);
+  b.rect(51,0,21,16,dim);
+  b.rect(52,1,19,14,theme==="ivory"?12:0);
+  const xFor=(s:string)=>52+Math.floor((19-(s.length*4-1))/2);
+  if(seconds&&rows){
+   b.micro(seconds,xFor(seconds),1,ink);
+   b.rect(54,5,15,1,dim);
+   b.micro(rows[0],xFor(rows[0]),6,ink);
+   b.micro(rows[1],xFor(rows[1]),11,ink);
   }else if(seconds){
    b.text(seconds,55,3,ink,2);
-  }else{
-   b.text(shortDate,52,5,ink);
+  }else if(rows){
+   b.text(rows[0],xFor(rows[0]),2,ink);
+   b.text(rows[1],xFor(rows[1]),9,ink);
   }
  }
  return b;

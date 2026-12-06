@@ -5,7 +5,7 @@ import type {FlipFrame} from "./flip.ts";
 import {Bitmap,fit,textWidth} from "./pixels.ts";
 import {instrumentFace,instrumentColors} from "./graphite.ts";
 export type Mode="Clock"|"Timer"|"Stopwatch";
-export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;shortDate?:string;day:string;frontSeconds?:boolean;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number};
+export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;day:string;frontSeconds?:boolean;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number};
 export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
 const colors:Record<Exclude<Theme,InstrumentTheme>,string[]>={
  classic:["#000000","#393A3D","#28292C","#F6E3BF","#D4A45B","#393A3D","#28292C","#141519","#17191C"],
@@ -49,7 +49,7 @@ export function frontLabel(s:Scene):string{
 }
 export function render(s:Scene):Elements{
  const rich=isInstrumentTheme(s.theme)&&s.mode==="Clock"&&!s.status&&(!s.editor||s.editor===faceNames[s.theme])?s.theme:null;
- const front=rich?instrumentFace(s.value,s.period,rich,!!s.frontSeconds,s.frontDate?s.shortDate??"":""):new Bitmap(72,16);
+ const front=rich?instrumentFace(s.value,s.period,rich,!!s.frontSeconds,s.frontDate?s.date:""):new Bitmap(72,16);
  const bottom=frontLabel(s);
  const h=bottom?10:16;
  if(!rich)drawCards(front,s.value,s.period,h);

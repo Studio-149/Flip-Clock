@@ -75,7 +75,7 @@
         "date_placement": {
           "type": "enum",
           "label": "Show date",
-          "description": "The rear shows the full date. Choose Front and rear to add a short date to the front.",
+          "description": "Choose where to show the date. The front wraps it onto two lines.",
           "default": "rear",
           "options": [
             {
@@ -95,7 +95,7 @@
         "date_format": {
           "type": "enum",
           "label": "Date format",
-          "description": "Independent of day and month language.",
+          "description": "Applies on both displays, including the selected two- or four-digit year. Independent of day and month language.",
           "default": "DD.MM.YYYY",
           "options": [
             {

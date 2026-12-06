@@ -9,7 +9,7 @@ import {pathToFileURL} from "node:url";
 import {render} from "../src/display.ts";
 import {Flipper} from "../src/flip.ts";
 import {preferences} from "../src/preferences.ts";
-import {parseTimestamp,localTime,clockText,dateText,shortDateText,dayMonth,durationText} from "../src/time.ts";
+import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
 const emu=process.env.BUSY_EMULATOR_DIR;
 assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
 const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
@@ -60,7 +60,7 @@ try{
   for(let dt=-3000;dt<=3000;dt+=1000){
    const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
    const date=p.placement==="off"?"":dateText(d,p.date);
-   if(img.equals(front({theme:p.theme,period:t.period,date,shortDate:shortDateText(d,p.date),day:dayMonth(d,p.language),frontSeconds:p.seconds&&p.secondsPlacement==="both",frontDate:p.placement==="both"},t.value)))return true;
+   if(img.equals(front({theme:p.theme,period:t.period,date,day:dayMonth(d,p.language),frontSeconds:p.seconds&&p.secondsPlacement==="both",frontDate:p.placement==="both"},t.value)))return true;
   }
   return false;
  }
@@ -249,6 +249,24 @@ try{
  check(await until(()=>durationMatch("Timer","DONE",["00:00"]),7500),"expired timer shows completion on reopening");
  check(await until(()=>clockMatches(p),12000),"expired timer then returns to native Clock");
  await key("back");check(await until(async()=>await launcher()===null),"completion fixture exits");
+ // Probe the specific regression with seconds running. Compare only date rows,
+ // so a ticking seconds digit cannot falsely satisfy the pixel-diff assertion.
+ p=await setting({theme:"graphite",show_seconds:true,seconds_placement:"both",date_placement:"both",time_format:"24h",date_format:"DD/MM/YY"});
+ await cli("app","run",id);
+ check(await until(()=>clockMatches(p),6500),"front date renders two-digit year with running seconds");
+ const tile=(img,y,h)=>Buffer.concat(Array.from({length:h},(_,i)=>img.subarray(((i+y)*72+52)*3,((i+y)*72+71)*3)));
+ const short=tile(await screen(),11,4);
+ p=await setting({date_format:"DD/MM/YYYY"});
+ check(await until(()=>clockMatches(p),12000),"live format change to four-digit year reaches front");
+ const long=await screen();
+ check(!tile(long,11,4).equals(short),"front year pixels actually change with the format control");
+ p=await setting({date_format:"MM/DD/YYYY"});
+ check(await until(()=>clockMatches(p),12000),"live month-first format reaches the front");
+ check(!tile(await screen(),6,4).equals(tile(long,6,4)),"day and month visibly swap in the front date row");
+ p=await setting({date_format:"YYYY-MM-DD"});
+ check(await until(()=>clockMatches(p),12000),"front ISO date retains its year-first order with seconds");
+ await shot("13-iso-date");
+ await key("back");check(await until(async()=>await launcher()===null),"date-format fixture exits");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

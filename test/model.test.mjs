@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {defaults,preferences,quietAt,dateFormats,faceThemes} from "../src/preferences.ts";
-import {parseTimestamp,localTime,clockText,dateText,shortDateText,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
+import {parseTimestamp,localTime,clockText,dateText,frontDateRows,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS} from "../src/timing.ts";
 import {Flipper} from "../src/flip.ts";
 import {render,cardLayout} from "../src/display.ts";
@@ -269,10 +269,10 @@ test("exactly three selectable themes; prior choices map without needing stored 
 test("each face renders all four independent front layouts without touching rear time",()=>{
  const value={digits:"01:49:07",phases:[],moving:false},later={...value,digits:"01:49:08"};
  const d=localTime(Date.UTC(2026,11,6,1,49),0);
- assert.equal(shortDateText(d,"DD.MM.YYYY"),"06.12");
- assert.equal(shortDateText(d,"MM/DD/YY"),"12/06");
- assert.equal(shortDateText(d,"YYYY-MM-DD"),"12-06");
- const base={mode:"Clock",period:"AM",date:"06.12.2026",shortDate:"06.12",day:"SUN 06 DEC",status:"",detail:"",footer:"",other:""};
+ assert.deepEqual(frontDateRows(dateText(d,"DD.MM.YYYY")),["06.12","2026"]);
+ assert.deepEqual(frontDateRows(dateText(d,"MM/DD/YY")),["12/06","26"]);
+ assert.deepEqual(frontDateRows(dateText(d,"YYYY-MM-DD")),["2026","12-06"]);
+ const base={mode:"Clock",period:"AM",date:"06.12.2026",day:"SUN 06 DEC",status:"",detail:"",footer:"",other:""};
  for(const theme of faceThemes){
   const shapes=new Set();
   for(const frontSeconds of [false,true])for(const frontDate of [false,true]){
@@ -290,7 +290,7 @@ test("each face renders all four independent front layouts without touching rear
 
 test("front details render as unlabelled numerals, with taller seconds if alone",()=>{
  const value={digits:"01:49:07",phases:[],moving:false};
- const s={mode:"Clock",period:"",date:"06.12.2026",shortDate:"06.12",day:"",status:"",detail:"",footer:"",other:"",value};
+ const s={mode:"Clock",period:"",date:"06.12.2026",day:"",status:"",detail:"",footer:"",other:"",value};
  for(const theme of faceThemes){
   const front=(frontSeconds,frontDate)=>render({...s,theme,frontSeconds,frontDate})[0].data.split("\n").slice(-16);
   const ink=theme==="ivory"?"E":"7";
@@ -299,8 +299,8 @@ test("front details render as unlabelled numerals, with taller seconds if alone"
   const both=front(true,true);
   const rows=(bitmap)=>bitmap.map((line,y)=>line.slice(52,71).includes(ink)?y:-1).filter(y=>y!==-1);
   assert.deepEqual(rows(digits),[3,4,5,6,7,8,9,10,11,12]);
-  assert.deepEqual(rows(date),[5,6,7,8,9]);
-  assert.deepEqual(rows(both),[2,3,4,5,6,9,10,11,12,13]);
+  assert.deepEqual(rows(date),[2,3,4,5,6,9,10,11,12,13]);
+  assert.deepEqual(rows(both),[1,2,3,4,6,7,8,9,11,12,13,14]);
   for(const bitmap of [digits,date,both])assert.ok(bitmap.every(row=>row.length===72));
  }
 });
@@ -326,4 +326,49 @@ test("an offline completion is reported once after storing the recovered timer",
  assert.ok(expired.completed);assert.deepEqual(expired.timings.timer,{state:"done",value:0,anchor:100});
  const next=restore(snapshot(expired.timings,200,epoch+15100),100,epoch+25000);
  assert.equal(next.timings.timer.state,"done");assert.equal(next.completed,false);
+});
+
+test("every supported date format produces different native front pixels, with or without seconds",()=>{
+ const d=localTime(Date.UTC(2026,11,6,1,49),0);
+ const value={digits:"01:49:07",phases:[],moving:false};
+ for(const theme of faceThemes)for(const frontSeconds of [false,true]){
+  const images=new Set();
+  for(const format of dateFormats){
+   const date=dateText(d,format),rows=frontDateRows(date);
+   assert.ok(rows);
+   // No digits are removed when a separator adjacent to the year becomes a line break.
+   assert.equal(rows.join("").replace(/\D/g,""),date.replace(/\D/g,""));
+   const s={mode:"Clock",period:"",date,day:"",status:"",detail:"",footer:"",other:"",value,theme,frontSeconds,frontDate:true};
+   const img=render(s)[0].data;
+   assert.ok(!images.has(img),theme+" "+format+" collides with another formatted date");
+   images.add(img);
+  }
+  assert.equal(images.size,dateFormats.length);
+ }
+});
+
+test("every supported Clock face preserves its fixed regions and face colors during paired flips",()=>{
+ const view={mode:"Clock",period:"",date:"06.12.2026",day:"",status:"",detail:"",footer:"",other:""};
+ const rows=(s,value)=>render({...s,value})[0].data.split("\n").slice(-16);
+ const stable=digits=>({digits,phases:[],moving:false});
+ const region=(pixels,pick)=>pixels.map(row=>[...row].filter((_,x)=>pick(x)).join(""));
+ for(const theme of faceThemes)for(const style of ["changed","board"])for(const frontSeconds of [false,true])for(const frontDate of [false,true]){
+  const scene={...view,theme,frontSeconds,frontDate},compact=frontSeconds||frontDate;
+  for(const [old,next] of [["01:48:59","01:49:00"],["09:59:59","10:00:00"],["23:59:59","00:00:00"]]){
+   const f=new Flipper(),key="Clock|"+theme+"|"+style+"|normal|seconds";
+   f.update(old,key,style,"normal",0,true);f.update(next,key,style,"normal",1000,true);
+   const still=rows(scene,stable(next)),oldStill=rows(scene,stable(old));
+   const used=new Set([...still.join(""),...oldStill.join("")]);
+   const fixed=x=>compact?x>=51||x===24:x===36||x>=69;
+   for(const at of [1040,1250]){
+    const moving=rows(scene,f.frame(at));
+    assert.deepEqual(region(moving,fixed),region(still,fixed),theme+" fixed regions at "+at);
+    assert.ok([...moving.join("")].every(c=>used.has(c)),theme+" flashes a new color");
+    if(style==="changed"&&old.slice(0,2)===next.slice(0,2)){
+     assert.deepEqual(region(moving,x=>x<(compact?24:35)),region(still,x=>x<(compact?24:35)),theme+" stationary hours moved");
+    }
+   }
+   assert.deepEqual(rows(scene,f.frame(1500)),still,theme+" settled frame contains remnants");
+  }
+ }
 });

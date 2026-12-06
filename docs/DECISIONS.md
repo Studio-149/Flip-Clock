@@ -63,3 +63,9 @@ The earlier six-face playtest is superseded. The picker offers only Graphite Twi
 The front can show time alone or add either or both of seconds and a short date. The two leaves stay full-width without extra fields; otherwise they move left and the detail well appears to their right. Seconds always update directly. The front date preserves the selected day/month order and separator without the year; the rear keeps the full formatted date. The show-seconds switch remains the master toggle, and both details default to the rear.
 
 The front detail well is intentionally unlabeled. A two-digit reading without a separator is seconds; a five-character reading with a date separator is the date. If both are enabled, a fine line separates them. The seconds-only layout uses taller digits. The rear's more spacious labels and the Setup controls are unchanged.
+
+## Date-format correction and stable motion colors
+
+The earlier short-date rule is superseded. The front uses the same full selected date as the rear, wrapping around the year without removing digits. Day/month order and their separator remain visible, including the ISO year-first order. With seconds, two compact date lines sit below a separate seconds line. Two- and four-digit year formats must remain visibly distinct.
+
+The moving flap must use only colors already on that face. Its edge and printed digit colors come from the stationary leaves, not a separate highlight hue. Tests compare fixed regions, actual palette colors, and settled pixels at normal minute, hour and midnight carries for all faces and layouts.
