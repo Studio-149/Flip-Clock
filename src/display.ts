@@ -47,7 +47,7 @@ export function render(s:Scene):Elements{
  return [
   {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(colors[s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-  {type:"xpmbitmap",id:"rear-cards",display:"back",x:4,y:14,data:rear.xpm(gray),z_index:1},
+  ...Array.from({length:7},(_,i)=>({type:"xpmbitmap" as const,id:"rear-strip-"+i,display:"back" as const,x:4+i*20,y:14,data:rear.slice(i*20,20).xpm(gray),z_index:1})),
   {type:"text",id:"rear-mode",display:"back",text:s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
   line("rear-other",s.other,3,"top_right",144),
   line("rear-detail",s.detail||s.date,49),

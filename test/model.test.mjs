@@ -112,7 +112,7 @@ test("six-digit clock with AM/PM and full date stays within exact native pixel b
  for(const theme of ["classic","station","color"]){
   for(const period of ["","AM","PM"]){
    const elements=render({...base,theme,period});
-   for(const [id,w,h] of [["front",72,16],["rear-cards",140,32]]){
+   for(const [id,w,h] of [["front",72,16],...Array.from({length:7},(_,i)=>["rear-strip-"+i,20,32])]){
     const l=elements.find(x=>x.id===id).data.split("\n"),[width,height,count]=l[1].split(" ").map(Number);
     assert.deepEqual([width,height],[w,h]);assert.equal(l.length,2+count+h);assert.ok(l.slice(2+count).every(r=>r.length===w));
    }
@@ -121,4 +121,15 @@ test("six-digit clock with AM/PM and full date stays within exact native pixel b
  }
  const a=render({...base,mode:"Timer",period:"",date:"",day:"",frontDate:false,value:{digits:"25:00",phases:[],moving:false},status:"READY",detail:"TIMER READY"});
  assert.ok(a.every(x=>x.type!=="text"||!x.text.includes("2026")));
+});
+
+test("rear dirty stripes limit seconds redraw and keep stable IDs and positions",()=>{
+ const scene={mode:"Clock",theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+ const draw=digits=>render({...scene,value:{digits,phases:[],moving:false}});
+ const a=draw("01:49:01"),b=draw("01:49:02");
+ const strip=e=>e.filter(x=>x.id.startsWith("rear-strip-"));
+ assert.equal(strip(a).length,7);
+ assert.deepEqual(strip(a).map(x=>[x.id,x.x,x.y]),strip(b).map(x=>[x.id,x.x,x.y]));
+ const changed=strip(a).filter((x,i)=>x.data!==strip(b)[i].data);
+ assert.ok(changed.length>0&&changed.length<=2);
 });

@@ -132,7 +132,7 @@ function main():void{
   const scene=makeScene(now()),fingerprint=JSON.stringify(scene);
   if(fingerprint===lastScene)return;
   const elements=render(scene),next:Record<string,string>={};
-  const changed=elements.filter(el=>{const s=el.type==="xpmbitmap"?el.data:JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
+  const changed=elements.filter(el=>{const s=JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
   if(!changed.length){lastScene=fingerprint;return;}
   drawing=true;pending=false;const start=Date.now();
   void device.DisplayDraw({application_name:manifest.id,priority:50,elements:changed},{timeout:1600}).then(()=>{

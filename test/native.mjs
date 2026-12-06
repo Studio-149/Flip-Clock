@@ -111,6 +111,33 @@ try{
  await key("down");
  check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:30},(_,i)=>durationText((i+1)*1000)),"color")),"running stopwatch survives relaunch");
  await key("start");await key("ok");
+ await key("up");check(await until(()=>clockMatches(p)),"return to clock for motion test");
+ // Actual native frame must show an animated second, not only a static tick.
+ // Keep a bounded set of expected compressed-flap frames near the current time.
+ p=await setting({show_seconds:true,style:"changed",speed:"normal"});
+ const seen=new Set();
+ const movingMatch=async()=>{
+  const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp),img=await screen();
+  for(let dt=-3000;dt<=3000;dt+=1000){
+   const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
+   for(const phase of [1,2,3,4]){
+    const phases=Array.from(t.value,()=>0);phases[t.value.length-1]=phase;
+    const elements=render({...base,theme:p.theme,period:t.period,date:dateText(d,p.date),day:dayMonth(d,p.language),frontDate:p.placement==="both",value:{digits:t.value,phases,moving:true}});
+    const el=elements.find(x=>x.id==="front");
+    if(img.equals(bitmapData(el.data))){seen.add(phase);return true;}
+   }
+  }
+  return false;
+ };
+ function bitmapData(data){
+  const lines=data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
+  for(const row of lines.slice(2,2+n)){const [ch,,hex]=row.split(" ");colors.set(ch,Buffer.from([parseInt(hex.slice(5,7),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(1,3),16)]));}
+  const out=Buffer.concat(lines.slice(2+n,2+n+h).flatMap(row=>Array.from(row).map(ch=>colors.get(ch))));assert.equal(out.length,w*h*3);return out;
+ }
+ check(await until(movingMatch,22000),"native seconds show a compressed flip-card frame");
+ await shot("07-clock-motion");
+ p=await setting({style:"off"});
+ check(await until(()=>clockMatches(p),14000),"animation Off restores static clock face");
  await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }finally{await s?.stop();await rm(data,{recursive:true,force:true});}
