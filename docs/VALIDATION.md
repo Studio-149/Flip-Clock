@@ -1,4 +1,4 @@
-# Flip Clock 0.1.0 development validation
+# Flip Clock validation
 
 The first product implementation is checked in. CI checks the clean build, original assets, grouped schema and focused pure clock/timing/render models. The separate official emulator workflow exercises actual device time, native controls, timer and stopwatch independence, persisted state and grouped settings. See workflow results; no product checks are marked passed until observed. Physical hardware and user control approval remain separate.
 
@@ -46,3 +46,11 @@ Remote button-to-confirmed-front observations were approximately 2.7–5.7 secon
 A physical 26-second capture of 0.1.1 contained just nine distinct front frames. A two-section bitmap redraw and changing to direct device requests did not resolve the delay on their own. 0.1.2 keeps front flip cards for larger changes, uses lightweight native digits on the rear, and gives ordinary seconds a single, complete frame instead of multiple intermediate frames. No global setting changed.
 
 The exact development archive (`e1be2065b814d7abbbedd52698d05366476b742fb4bdc3744858775c8aff428c`) showed 35 consecutive seconds on the physical front with no skipped values, including a minute rollover. The same candidate passed the stock native test for ten consecutive pixel-exact rendered seconds with animation enabled. Timer, stopwatch and control flow are covered separately. This does not claim hands-on wheel feel, audio or release sign-off.
+
+## 0.1.3 bottom-up Clock playtest, 6 December 2026
+
+The final trial archive (SHA-256 `cb2a12dcd3e92af28273a7640bef60e06c6239d0bf555fc20136d623f6fae02d`, 44,503 bytes) passed type checking, 20 focused tests, the package build and 31 stock emulator checks. The disposable emulator's controlled 09:59:59 → 10:00:00 run captured the bottom-up leaf, the seconds already at :00, and the final settled face. The firmware and clock on the physical Bar were not altered.
+
+A per-second firmware-asset trial was rolled back after a stall. A later minute-only trial with the original whole-second wall-time anchor still omitted one displayed second during a rollover. The final candidate reads the device's millisecond RTC for the Clock display, using the existing HTTP response for the timezone offset. It no longer reanchors the visible seconds at HTTP receipt. Timer/Stopwatch anchoring and saved-state handling are unchanged. The late-reply replay is covered by a focused test; the precise cause of the earlier hardware omission is not proven.
+
+On the physical Bar the final archive showed 126 consecutive displayed values over 125 seconds (125 one-second steps, zero skips or repeats out of order). Both minute rollovers showed a pixel-exact bottom-up intermediate frame with seconds already at :00. The longest observed gap was 1.233 s. Six matching wheel transitions had median 632 ms and maximum 959 ms, versus 715 ms median and 941 ms maximum in the immediately preceding 0.1.2 baseline. These figures are remote input-to-confirmed-front observations, not hands-on latency. The update preserved the saved timing data and unrelated apps. The Bar was left in Clock mode; there was no Catalog submission.

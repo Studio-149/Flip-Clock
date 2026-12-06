@@ -140,3 +140,45 @@ test("front mode captions disambiguate equal durations without the rear display"
  assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,date:"06.12.2026"}),"06.12.2026");
  assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,status:"TIME CHECK",date:"06.12.2026"}),"TIME CHECK");
 });
+
+test("clock minute and hour flap exposes the new bottom while seconds snap",()=>{
+ const f=new Flipper(),key="Clock|classic|changed|normal|seconds";
+ f.update("09:59:59",key,"changed","normal",0,true);
+ assert.equal(f.update("10:00:00",key,"changed","normal",1000,true),true);
+ const opened=f.frame(1080);
+ assert.equal(opened.digits,"10:00:00");assert.equal(opened.from,"09:59:59");
+ assert.deepEqual(opened.phases,[5,5,0,5,5,0,0,0]);
+ assert.deepEqual(f.frame(1250).phases,[6,6,0,6,6,0,0,0]);
+ assert.deepEqual(f.frame(1420).phases,[0,0,0,0,0,0,0,0]);
+ const rows=value=>{const e=render({mode:"Clock",value,theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""})[0];return e.data.split("\n").slice(-16);};
+ const a=rows(opened),old=rows({digits:"09:59:59",phases:[],moving:false}),end=rows(f.frame(1420));
+ for(let y=0;y<16;y++)assert.equal(a[y].slice(48),end[y].slice(48),"seconds are pixel-exact through the flap");
+ for(let y=1;y<8;y++)assert.equal(a[y].slice(1,46),old[y].slice(1,46),"top is old at the hinge");
+ for(let y=10;y<15;y++)assert.equal(a[y].slice(1,46),end[y].slice(1,46),"bottom is new at the hinge");
+ f.update("10:00:01",key,"off","normal",2000,true);
+ assert.equal(f.frame(2000).moving,false);
+});
+
+test("board and roll styles never animate the seconds at a clock boundary",()=>{
+ for(const style of ["changed","board","roll"]){
+  const model=new Flipper(),key="Clock|"+style+"|seconds";
+  model.update("12:09:59",key,style,"normal",0,true);
+  model.update("12:10:00",key,style,"normal",1000,true);
+  for(const ms of [1000,1120,1260,1419]){
+   const f=model.frame(ms);
+   assert.equal(f.digits.slice(-2),"00");assert.deepEqual(f.phases.slice(-2),[0,0]);
+  }
+ }
+});
+
+test("late whole-second HTTP replies do not rewind the millisecond clock face",()=>{
+ const c=new WallClock();
+ c.sync({epoch:100000,offset:60},0);
+ assert.equal(c.clockLocal(115120).second,55);
+ c.sync({epoch:114000,offset:60},15070);
+ assert.equal(c.clockLocal(115120).second,55);
+ assert.equal(c.clockLocal(116030).second,56);
+ const initial=c.clockLocal(116030);
+ c.sync({epoch:116000,offset:120},15980);
+ assert.equal(c.clockLocal(116030).hour,(initial.hour+1)%24);
+});

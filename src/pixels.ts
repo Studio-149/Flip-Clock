@@ -60,6 +60,33 @@ export class Bitmap{
   this.rect(x,y+mid,w,1,7);
   this.rect(x,y+mid,1,1,4);this.rect(x+w-1,y+mid,1,1,4);
  }
+ // An upward split flap composes two faces around a fixed center seam.
+ // At the hinge the old top stays visible and the new bottom is already exposed.
+ hinge(from:string,to:string,x:number,y:number,w:number,h:number,phase:number,secondary:boolean){
+  if(phase!==5&&phase!==6){this.card(to,x,y,w,h,0,secondary);return;}
+  const mid=Math.floor(h/2), upper=secondary?5:1, lower=secondary?6:2;
+  const gh=h-2,gw=Math.min(w-2,Math.max(3,Math.floor(gh*0.76))),gx=x+Math.floor((w-gw)/2);
+  const old=numerals[from]??numerals["-"], next=numerals[to]??numerals["-"];
+  const glyphRow=(glyph:string[],row:number,at:number,color:number)=>{
+   const bits=glyph[Math.floor((row-1)*7/gh)];
+   for(let xx=0;xx<gw;xx++)if(bits[Math.floor(xx*5/gw)]==="1")this.rect(gx+xx,y+at,1,1,color);
+  };
+  this.rect(x,y,w,h,7);
+  this.rect(x+1,y+1,w-2,mid-1,upper);
+  this.rect(x+1,y+mid+1,w-2,h-mid-2,lower);
+  for(let r=1;r<mid;r++)glyphRow(old,r,r,3);
+  for(let r=mid+1;r<h-1;r++)glyphRow(next,r,r,3);
+  if(phase===5){
+   this.rect(x+1,y+mid+1,w-2,1,lower);
+   glyphRow(old,h-2,mid+1,3);
+  }else if(phase===6){
+   const keep=Math.max(1,Math.floor((mid-1)*0.63));
+   this.rect(x+1,y+mid-keep,w-2,keep,upper);
+   for(let r=0;r<keep;r++)glyphRow(next,1+Math.floor(r*(mid-1)/keep),mid-keep+r,3);
+  }
+  this.rect(x,y+mid,w,1,7);
+  this.rect(x,y+mid,1,1,4);this.rect(x+w-1,y+mid,1,1,4);
+ }
  xpm(palette:Palette):string{
   const rows:string[]=[];
   for(let y=0;y<this.height;y++){let s="";for(let x=0;x<this.width;x++)s+=symbols[this.data[y*this.width+x]];rows.push(s);}

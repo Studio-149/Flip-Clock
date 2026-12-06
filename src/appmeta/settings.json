@@ -162,7 +162,7 @@
         "style": {
           "type": "enum",
           "label": "Flip style",
-          "description": "Seconds use a short flip; no animation can delay the displayed time.",
+          "description": "Clock seconds update directly. Classic Flip and Board Flip animate the minute and hour cards.",
           "default": "changed",
           "options": [
             {

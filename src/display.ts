@@ -26,7 +26,9 @@ function drawCards(b:Bitmap,frame:FlipFrame,period:string,height:number){
    b.rect(x+1,Math.min(height-2,Math.floor(height*2/3)),1,1,3);
    x+=3;continue;
   }
-  b.card(c,x,0,tile,height,frame.phases[i]??0,Math.floor(digit/2)%2===1);
+  const phase=frame.phases[i]??0,secondary=Math.floor(digit/2)%2===1;
+  if(frame.from&&(phase===5||phase===6))b.hinge(frame.from[i],c,x,0,tile,height,phase,secondary);
+  else b.card(c,x,0,tile,height,phase,secondary);
   digit++;x+=tile;
   if(i+1<value.length&&value[i+1]!==":")x++;
  }

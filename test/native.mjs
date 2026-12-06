@@ -7,6 +7,7 @@ import {promisify} from "node:util";
 import {setTimeout as wait} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 import {render} from "../src/display.ts";
+import {Flipper} from "../src/flip.ts";
 import {preferences} from "../src/preferences.ts";
 import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
 const emu=process.env.BUSY_EMULATOR_DIR;
@@ -22,7 +23,7 @@ let s;
 const check=(condition,label)=>{assert.ok(condition,label);checks.push(label);console.log("PASS",label);};
 const base={mode:"Clock",theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
 function front(scene,value){
- const e=render({...base,...scene,value:{digits:value,phases:[],moving:false}}).find(x=>x.id==="front");
+ const e=render({...base,...scene,value:typeof value==="string"?{digits:value,phases:[],moving:false}:value}).find(x=>x.id==="front");
  const lines=e.data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
  for(const row of lines.slice(2,2+n)){
   const [ch,,hex]=row.split(" ");
@@ -149,6 +150,31 @@ try{
  p=await setting({style:"off"});
  check(await until(()=>clockMatches(p),14000),"animation Off restores static clock face");
  await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");
+ // The disposable emulator is the only clock set here. Exercise a four-card hour
+ // carry without waiting an hour or touching the physical Bar's time settings.
+ p=await setting({theme:"classic",show_seconds:true,style:"changed",speed:"normal",time_format:"24h",date_placement:"rear"});
+ const currentTimestamp=(await(await req("/api/time")).json()).timestamp;
+ const currentOffset=/(Z|[+-]\d{2}(?::?\d{2})?)$/.exec(currentTimestamp)?.[0];
+ assert.ok(currentOffset,"emulator provides a timezone offset");
+ await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T09:59:51"+currentOffset),"POST");
+ await cli("app","run",id);
+ const h=new Flipper(),hingeKey="Clock|classic|changed|normal|seconds";
+ h.update("09:59:59",hingeKey,"changed","normal",0,true);h.update("10:00:00",hingeKey,"changed","normal",1000,true);
+ const phases=[front({},h.frame(1080)),front({},h.frame(1250))];
+ let sawHinge=false,sawFinal=false;
+ const by=Date.now()+15500;
+ while(Date.now()<by){
+  const img=await screen();
+  if(phases.some(phase=>phase.equals(img))){
+   if(!sawHinge)await writeFile(join(out,"08-hour-flap-front.png"),encodeScreenPng("front",img));
+   sawHinge=true;
+  }
+  if(img.equals(front({},"10:00:00"))||img.equals(front({},"10:00:01"))){sawFinal=true;if(sawHinge)break;}
+  await wait(32);
+ }
+ check(sawHinge,"hour rollover shows original bottom-up leaf with seconds already at :00");
+ check(sawFinal,"hour rollover lands cleanly on 10:00 without a stale flap");
+ await key("back");check(await until(async()=>await launcher()===null),"hour rollover fixture exits to launcher");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
 }catch(e){
  if(s){

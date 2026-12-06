@@ -36,6 +36,9 @@ export class ElapsedClock {
 export class WallClock {
  private sample:TimeSample|null=null;
  private anchor=0;
+ clockLocal(deviceEpochMs:number):Local|null{
+  return this.sample===null||!Number.isFinite(deviceEpochMs)?null:localTime(deviceEpochMs,this.sample.offset);
+ }
  sync(sample:TimeSample,elapsed:number){this.sample=sample;this.anchor=elapsed;}
  now(elapsed:number):number|null{return this.sample===null?null:this.sample.epoch+Math.max(0,elapsed-this.anchor);}
  local(elapsed:number):Local|null{const n=this.now(elapsed);return n===null||!this.sample?null:localTime(n,this.sample.offset);}

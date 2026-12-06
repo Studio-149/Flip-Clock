@@ -86,7 +86,10 @@ function main():void{
   if(done.watchDone){save(n);inform("WATCH LIMIT",n);}
  }
  function makeScene(n:number):Scene{
-  const d=wall.local(n),current=doneUntil>n?"Timer":mode;
+  const current=doneUntil>n?"Timer":mode;
+  // Clock cadence comes from the device's millisecond RTC, not HTTP receipt timing.
+  // HTTP still supplies the local offset; duration restoration keeps its existing anchor.
+  const d=current==="Clock"?(wall.clockLocal(Date.now())??wall.local(n)):wall.local(n);
   let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined;
   const timer=valueAt(timing.timer,n,true),watch=valueAt(timing.watch,n,false);
   const other=[timing.timer.state==="running"&&current!=="Timer"?"T RUN":"",timing.watch.state==="running"&&current!=="Stopwatch"?"S RUN":""].filter(Boolean).join(" ");
@@ -118,12 +121,12 @@ function main():void{
   }
   if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
   if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
-  const style=edit||drawMs>380?"off":p.style;
+  const style=edit||drawMs>(current==="Clock"?520:380)?"off":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
   // Showing each new second outranks decorative intermediate frames.
   const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
-  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n);
+  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,current==="Clock");
   if(!edit&&changed&&style!=="off"&&p.clicks&&(major||p.secondClicks)&&doneUntil<=n)cue("flip",n);
   return {mode:current,value:flip.frame(n),theme,period,date,day,frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
  }

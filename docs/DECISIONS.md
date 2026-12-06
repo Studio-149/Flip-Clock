@@ -11,7 +11,7 @@ This is the canonical decision record from Berkay's Studio 149 design discussion
 | Modes | Clock, Timer, Stopwatch; no separate Date or event countdown mode |
 | Themes | All three: Classic Flip (warm ivory/charcoal), Station Board (amber), Color Tiles (muted teal/amber) |
 | Animation | All three selectable styles (changed digits, whole hour/minute board, mechanical intermediate roll); Off and speed settings also included |
-| Clock seconds | Optional, on by default |
+| Clock seconds | Optional, on by default; change instantly, including at a minute or hour carry |
 | Date | Optional, configurable in Clock only; no date in Timer or Stopwatch |
 | Time/date localization | 12-hour AM/PM or 24-hour; configurable date formats including day-first/month-first and short/full year |
 | Duration display | Animated flip cards just like Clock; adaptive MM:SS under one hour, HH:MM:SS at or over one hour |
@@ -32,3 +32,7 @@ Classic theme and changed-digit style, normal animation speed; sound, per-second
 Provisional controls: wheel cycles modes; Start/Pause starts or pauses only the selected timing mode; Clock OK opens theme picker; Timer OK opens presets/custom duration and reset/re-arm choices; Stopwatch OK resets only when paused (or stopped). Back cancels editing first, otherwise exits. During duration editing wheel changes the current field, OK advances/confirms; prototype fast adjustment and cancellation. Avoid changing another running mode. Test alternative mappings on the Bar; update docs and eventual catalog controls to actual behavior.
 
 No final design changes, additional event features, or release publication are implied. Keep earlier concept renderings as visual inspiration, not native screenshots.
+
+## Physical playtest decision, 6 December 2026
+
+Use an upward hinge for Classic Flip and Board Flip in Clock mode. The old lower flap lifts, leaving the old top over the new bottom; then the new top opens upward. Reserve that motion for changed minutes and hours (Board Flip still moves the whole hour/minute row). Mechanical Roll remains a distinct style. The seconds stay immediate after the animated-seconds hardware trial stalled. Timer and Stopwatch control and motion behavior are unchanged.
