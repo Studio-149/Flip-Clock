@@ -2,7 +2,7 @@
 
 A little mechanical clock for your desk. Three modes and a satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.7 development playtest. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.8 development playtest. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 

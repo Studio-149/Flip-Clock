@@ -25,10 +25,10 @@ export class Bitmap{
  rect(x:number,y:number,w:number,h:number,c:number){
   for(let yy=Math.max(0,y);yy<Math.min(this.height,y+h);yy++)for(let xx=Math.max(0,x);xx<Math.min(this.width,x+w);xx++)this.data[yy*this.width+xx]=c;
  }
- text(text:string,x:number,y:number,c:number){
+ text(text:string,x:number,y:number,c:number,scale=1){
   for(let n=0;n<text.length;n++){
    const glyph=mini[text[n]]??mini["?"];
-   for(let yy=0;yy<5;yy++)for(let xx=0;xx<3;xx++)if(Number(glyph[yy])&(1<<(2-xx)))this.rect(x+n*4+xx,y+yy,1,1,c);
+   for(let yy=0;yy<5;yy++)for(let xx=0;xx<3;xx++)if(Number(glyph[yy])&(1<<(2-xx)))this.rect(x+(n*4+xx)*scale,y+yy*scale,scale,scale,c);
   }
  }
  // A digit face is drawn from separately transformed upper/lower halves.

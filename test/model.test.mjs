@@ -287,3 +287,20 @@ test("each face renders all four independent front layouts without touching rear
   assert.equal(shapes.size,4);
  }
 });
+
+test("front details render as unlabelled numerals, with taller seconds if alone",()=>{
+ const value={digits:"01:49:07",phases:[],moving:false};
+ const s={mode:"Clock",period:"",date:"06.12.2026",shortDate:"06.12",day:"",status:"",detail:"",footer:"",other:"",value};
+ for(const theme of faceThemes){
+  const front=(frontSeconds,frontDate)=>render({...s,theme,frontSeconds,frontDate})[0].data.split("\n").slice(-16);
+  const ink=theme==="ivory"?"E":"7";
+  const digits=front(true,false);
+  const date=front(false,true);
+  const both=front(true,true);
+  const rows=(bitmap)=>bitmap.map((line,y)=>line.slice(52,71).includes(ink)?y:-1).filter(y=>y!==-1);
+  assert.deepEqual(rows(digits),[3,4,5,6,7,8,9,10,11,12]);
+  assert.deepEqual(rows(date),[5,6,7,8,9]);
+  assert.deepEqual(rows(both),[2,3,4,5,6,9,10,11,12,13]);
+  for(const bitmap of [digits,date,both])assert.ok(bitmap.every(row=>row.length===72));
+ }
+});

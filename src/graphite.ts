@@ -95,13 +95,14 @@ export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentThe
   const ink=theme==="ivory"?14:7,dim=theme==="ivory"?13:4;
   b.rect(51,1,21,14,dim);
   b.rect(52,2,19,12,theme==="ivory"?12:0);
+  // The number and its separator are more legible than a second row of labels.
   if(seconds&&shortDate){
-   b.text("S",53,2,ink);b.text(seconds,62,2,ink);
-   b.rect(53,8,17,1,dim);b.text(shortDate,52,9,ink);
+   b.text(seconds,58,2,ink);
+   b.rect(54,8,15,1,dim); b.text(shortDate,52,9,ink);
   }else if(seconds){
-   b.text("SEC",56,2,ink);b.text(seconds,58,8,ink);
+   b.text(seconds,55,3,ink,2);
   }else{
-   b.text("DATE",54,2,ink);b.text(shortDate,52,8,ink);
+   b.text(shortDate,52,5,ink);
   }
  }
  return b;

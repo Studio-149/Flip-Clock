@@ -74,3 +74,7 @@ The same archive passed 43 stock firmware 1.5.1 emulator checks. Both new faces 
 ## 0.1.7 three faces and four front layouts
 
 The exact archive (`8cb6a5f8b98df8d9d3fe6c44b3818e27f69046f18530c0064c9bbd7ec8654e98`) passed typecheck, 28 focused tests, package build, and 45 stock emulator checks. Pixel tests verify all twelve face/layout combinations, independent front ticking, date ordering, and unchanged rear time. Native tests include the compact AM/PM layout with both front fields, a full-hour carry with front seconds, and all three face rollovers. The physical wheel preview matched all three faces and wrapped back to Graphite; entering Timer and Stopwatch took 579 ms and 563 ms in the remote input-to-front test. No physical Setup preferences were changed, timing data and unrelated apps were preserved, and Graphite Twin was left open. The matrix in the README is rendered by the app implementation using illustrative time and date.
+
+## 0.1.8 unlabelled front readouts
+
+The exact archive (`8d062ec5395138670fa5a08ff35cf260670bc73f55e07a2a817caae486afb9e6`) passed typecheck, 29 focused tests, the package build and 45 stock emulator checks. New pixel assertions cover the full height of the seconds-only digits, the short date by itself, and the separated rows with both. The three face previews matched on hardware; Timer and Stopwatch transitions took 582 and 596 ms in the remote input-to-front test. No settings, timing data or unrelated apps were changed. The front gallery shows the revised renderer; the original rear captions remain available.
