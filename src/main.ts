@@ -121,7 +121,9 @@ function main():void{
   const style=edit||drawMs>380?"off":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
-  const major=flip.update(value,key,style,p.speed,n);
+  // Showing each new second outranks decorative intermediate frames.
+  const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
+  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n);
   if(!edit&&changed&&style!=="off"&&p.clicks&&(major||p.secondClicks)&&doneUntil<=n)cue("flip",n);
   return {mode:current,value:flip.frame(n),theme,period,date,day,frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
  }
@@ -135,7 +137,10 @@ function main():void{
   const changed=elements.filter(el=>{const s=el.type==="xpmbitmap"?el.data:JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
   if(!changed.length){lastScene=fingerprint;return;}
   drawing=true;pending=false;const start=Date.now();
-  void device.DisplayDraw({application_name:manifest.id,priority:50,elements:changed},{timeout:1600}).then(()=>{
+  void fetch("http://"+__BUSY_ADDR__+"/api/display/draw",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({application_name:manifest.id,priority:50,elements:changed})
+  }).then(r=>{if(!r.ok)throw Error("draw");}).then(()=>{
    ack=next;lastScene=fingerprint;
    const took=Math.max(0,Date.now()-start);drawMs=drawMs?drawMs*0.65+took*0.35:took;
   },()=>{ack={};lastScene="";retryAt=Date.now()+350;}).then(()=>{drawing=false;if(pending&&running)paint();});

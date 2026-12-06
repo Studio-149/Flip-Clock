@@ -40,3 +40,9 @@ A clean PiCodex build passed 17 focused checks and 28 stock native emulator chec
 The physical Bar accepted the locally built 0.1.1 archive (SHA-256 `ea45c3b2c68d40afca82342ad766668f6e1fd868086b167eb86cc320269ac428`), preserving Flip Clock state during the update. The clock visibly ticked and the preset, independent Start/Pause, stopwatch reset and theme preview/cancel were exercised. No other app or native focus timer was modified. These were remote button/API checks, not a physical wheel-feel sign-off.
 
 Remote button-to-confirmed-front observations were approximately 2.7–5.7 seconds in this session, including input and screen-read latency; the first observed clock tick took about 5.1 seconds. These are not measurements of individual draw calls or hands-on button latency. Do not claim performance is fixed or the app is ready for Catalog review.
+
+## 0.1.2 seconds cadence repair, 6 December 2026
+
+A physical 26-second capture of 0.1.1 contained just nine distinct front frames. A two-section bitmap redraw and changing to direct device requests did not resolve the delay on their own. 0.1.2 keeps front flip cards for larger changes, uses lightweight native digits on the rear, and gives ordinary seconds a single, complete frame instead of multiple intermediate frames. No global setting changed.
+
+The exact development archive (`e1be2065b814d7abbbedd52698d05366476b742fb4bdc3744858775c8aff428c`) showed 35 consecutive seconds on the physical front with no skipped values, including a minute rollover. The same candidate passed the stock native test for ten consecutive pixel-exact rendered seconds with animation enabled. Timer, stopwatch and control flow are covered separately. This does not claim hands-on wheel feel, audio or release sign-off.

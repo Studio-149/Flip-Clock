@@ -10,7 +10,6 @@ const colors:Record<Theme,string[]>={
  station:["#000000","#352410","#281C0C","#FFB633","#B97922","#352410","#281C0C","#110B05","#1B1005"],
  color:["#000000","#245357","#183F45","#F6E3BF","#EAB052","#76501E","#513411","#12252B","#142F32"]
 };
-const gray=["#000000","#565656","#3C3C3C","#F5F5F5","#999999","#707070","#515151","#171717","#222222"];
 export function cardLayout(value:string,width:number,period:boolean){
  const count=value.replace(/:/g,"").length,seps=value.length-count,reserve=period?8:0,smallGaps=count-1-seps;
  const tile=Math.max(4,Math.min(width>=120?31:17,Math.floor((width-2-reserve-seps*3-smallGaps)/Math.max(1,count))));
@@ -45,11 +44,10 @@ export function frontLabel(s:Scene):string{
  return mode;
 }
 export function render(s:Scene):Elements{
- const front=new Bitmap(72,16),rear=new Bitmap(140,32);
+ const front=new Bitmap(72,16);
  const bottom=frontLabel(s);
  const h=bottom?10:16;
  drawCards(front,s.value,s.period,h);
- drawCards(rear,s.value,s.period,32);
  if(bottom){
   const v=fit(bottom,70);front.text(v,Math.max(1,Math.floor((72-textWidth(v))/2)),11,s.status==="DONE"?3:4);
  }
@@ -58,7 +56,7 @@ export function render(s:Scene):Elements{
  return [
   {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(colors[s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-  {type:"xpmbitmap",id:"rear-cards",display:"back",x:4,y:14,data:rear.xpm(gray),z_index:1},
+  {type:"text",id:"rear-cards",display:"back",text:s.value.digits+(s.period?" "+s.period:""),font:"large",x:4,y:18,align:"top_left",color:white,z_index:1},
   {type:"text",id:"rear-mode",display:"back",text:s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
   line("rear-other",s.other,3,"top_right",144),
   line("rear-detail",s.detail||s.date,49),

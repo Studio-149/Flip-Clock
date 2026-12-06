@@ -129,30 +129,23 @@ try{
  check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:30},(_,i)=>durationText((i+1)*1000)),"color")),"running stopwatch survives relaunch");
  await key("start");await key("ok");
  await key("up");check(await until(()=>clockMatches(p)),"return to clock for motion test");
- // Actual native frame must show an animated second, not only a static tick.
- // Keep a bounded set of expected compressed-flap frames near the current time.
+ // Read the actual seconds from pixel-exact stationary clock frames.
+ // The animation preference must not take away the one-second cadence.
  p=await setting({show_seconds:true,style:"changed",speed:"normal"});
- const seen=new Set();
- const movingMatch=async()=>{
-  const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp),img=await screen();
-  for(let dt=-3000;dt<=3000;dt+=1000){
-   const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
-   for(const phase of [1,2,3,4]){
-    const phases=Array.from(t.value,()=>0);phases[t.value.length-1]=phase;
-    const elements=render({...base,theme:p.theme,period:t.period,date:dateText(d,p.date),day:dayMonth(d,p.language),frontDate:p.placement==="both",value:{digits:t.value,phases,moving:true}});
-    const el=elements.find(x=>x.id==="front");
-    if(img.equals(bitmapData(el.data))){seen.add(phase);return true;}
-   }
-  }
-  return false;
- };
- function bitmapData(data){
-  const lines=data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
-  for(const row of lines.slice(2,2+n)){const [ch,,hex]=row.split(" ");colors.set(ch,Buffer.from([parseInt(hex.slice(5,7),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(1,3),16)]));}
-  const out=Buffer.concat(lines.slice(2+n,2+n+h).flatMap(row=>Array.from(row).map(ch=>colors.get(ch))));assert.equal(out.length,w*h*3);return out;
+ const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp);
+ const frames=new Map();
+ for(let offset=-4;offset<=30;offset++){
+  const d=localTime(sample.epoch+offset*1000,sample.offset),stamp=clockText(d,p);
+  frames.set(front({theme:p.theme,period:stamp.period},stamp.value).toString("base64"),offset);
  }
- check(await until(movingMatch,22000),"native seconds show a compressed flip-card frame");
- await shot("07-clock-motion");
+ let prior=null,streak=0;
+ check(await until(async()=>{
+  const shown=frames.get((await screen()).toString("base64"));
+  if(shown===undefined||shown===prior)return false;
+  streak=prior!==null&&shown===prior+1?streak+1:1;
+  prior=shown;return streak>=10;
+ },27000),"ten consecutive rendered seconds with animation enabled");
+ await shot("07-clock-seconds");
  p=await setting({style:"off"});
  check(await until(()=>clockMatches(p),14000),"animation Off restores static clock face");
  await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");

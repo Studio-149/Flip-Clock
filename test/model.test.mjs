@@ -112,10 +112,15 @@ test("six-digit clock with AM/PM and full date stays within exact native pixel b
  for(const theme of ["classic","station","color"]){
   for(const period of ["","AM","PM"]){
    const elements=render({...base,theme,period});
-   for(const [id,w,h] of [["front",72,16],["rear-cards",140,32]]){
-    const l=elements.find(x=>x.id===id).data.split("\n"),[width,height,count]=l[1].split(" ").map(Number);
-    assert.deepEqual([width,height],[w,h]);assert.equal(l.length,2+count+h);assert.ok(l.slice(2+count).every(r=>r.length===w));
-   }
+   const bitmap=elements.find(x=>x.id==="front");
+   assert.equal(bitmap.type,"xpmbitmap");
+   const l=bitmap.data.split("\n"),[width,height,count]=l[1].split(" ").map(Number);
+   assert.deepEqual([width,height],[72,16]);assert.equal(l.length,2+count+16);assert.ok(l.slice(2+count).every(r=>r.length===72));
+   const rear=elements.find(x=>x.id==="rear-cards");
+   assert.equal(rear.type,"text");assert.equal(rear.display,"back");
+   assert.equal(rear.text,base.value.digits+(period?" "+period:""));
+   assert.ok(rear.x>=0&&rear.x+rear.text.length*11<148);
+   assert.ok(elements.filter(x=>x.display==="back").every(x=>x.type!=="xpmbitmap"));
    const layout=cardLayout(base.value.digits,72,!!period);assert.ok(layout.start+layout.actual<=72);
   }
  }

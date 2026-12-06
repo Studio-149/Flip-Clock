@@ -2,13 +2,13 @@
 
 A little mechanical clock for your desk. Three modes, three faces, one satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.1 development playtest. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.2 development playtest. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
 ## Features and playtest
 
-- Clock, Timer and Stopwatch all use animated flip cards. Clock has optional seconds (on by default) and optional date; durations have no date.
+- Clock, Timer and Stopwatch use flip cards on the front, with plain native digits on the rear for speed. Ordinary second changes go straight to the new digit; larger changes can still flip. The clock has optional seconds (on by default) and an optional date; durations have no date.
 - Classic, Station and Color themes. Choose Classic Flip, Board Flip, Mechanical Roll or Off independently of the theme, with three speed settings.
 - Clock supports 12-hour AM/PM and 24-hour time, independent date order/year formats and day/month languages. The default proposal is 24-hour, DD.MM.YYYY, rear date and English.
 - Timer: presets and custom hours/minutes/seconds. Stopwatch: start, pause and reset, no laps. Independent timing state; switching views does not stop either.
