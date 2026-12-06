@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import {mkdtemp,mkdir,writeFile,rm,readFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {setTimeout as wait} from "node:timers/promises";
+import {pathToFileURL} from "node:url";
+import {render} from "../src/display.ts";
+import {preferences} from "../src/preferences.ts";
+import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
+const emu=process.env.BUSY_EMULATOR_DIR;
+assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
+const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
+const {encodeScreenPng}=await import(pathToFileURL(join(emu,"packages/server/capture/png.mjs")));
+const exec=promisify(execFile),id="dev.studio149.flipclock",archive=resolve("dist",id+".tgz");
+const out=resolve(process.env.BUSY_TEST_OUT||".busy-test/native");
+await mkdir(out,{recursive:true});
+const data=await mkdtemp(join(tmpdir(),"flip-clock-native-")),checks=[];
+let s;
+const check=(condition,label)=>{assert.ok(condition,label);checks.push(label);console.log("PASS",label);};
+const base={mode:"Clock",theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+function front(scene,value){
+ const e=render({...base,...scene,value:{digits:value,phases:[],moving:false}}).find(x=>x.id==="front");
+ const lines=e.data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
+ for(const row of lines.slice(2,2+n)){
+  const [ch,,hex]=row.split(" ");
+  colors.set(ch,Buffer.from([parseInt(hex.slice(5,7),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(1,3),16)]));
+ }
+ const result=Buffer.concat(lines.slice(2+n,2+n+h).flatMap(row=>Array.from(row).map(ch=>colors.get(ch))));
+ assert.equal(result.length,w*h*3);return result;
+}
+const schema=JSON.parse(await readFile("src/appmeta/settings.json","utf8"));
+let chosen={show_seconds:false,date_placement:"rear",style:"off"};
+try{
+ s=await startServer({dataDir:data,port:0,firmware:"1.5.1"});
+ const req=async(path,method="GET",body)=>{
+  const response=await fetch(s.url+path,{method,signal:AbortSignal.timeout(6000),...(body===undefined?{}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})});
+  assert.ok(response.ok,method+" "+path+" "+response.status);return response;
+ };
+ const cli=(...a)=>exec(process.execPath,[resolve("node_modules/@busy-app/cli/dist/index.js"),...a,"--addr",new URL(s.url).host],{timeout:45000});
+ const screen=async(d=0)=>Buffer.from(await(await req("/api/screen?display="+d)).text(),"base64");
+ const shot=async n=>{for(const [i,d] of ["front","back"].entries())await writeFile(join(out,n+"-"+d+".png"),encodeScreenPng(d,await screen(i)));};
+ async function key(k,n=1){for(let i=0;i<n;i++){await req("/api/input?key="+k,"POST");await wait(190);}await wait(250);}
+ async function until(fn,ms=12000){const t=Date.now()+ms;while(Date.now()<t){if(await fn())return true;await wait(100);}return false;}
+ async function setting(values){
+  chosen={...chosen,...values};
+  const u="/api/apps/settings?app_id="+id,v=await(await req(u)).json();
+  const apply=(fields,current)=>Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.type==="group"?apply(f.fields,current[k]??{}):chosen[k]??current[k]??f.default]));
+  const merged=apply(schema.fields,v.values??{});
+  await req(u,"PUT",{version:v.version,values:merged});
+  return preferences(merged);
+ }
+ async function clockMatches(p){
+  const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp);
+  assert.ok(sample,"stock device timestamp: "+stamp.timestamp);
+  const img=await screen();
+  for(let dt=-3000;dt<=3000;dt+=1000){
+   const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
+   const date=p.placement==="off"?"":dateText(d,p.date);
+   if(img.equals(front({theme:p.theme,period:t.period,date,day:dayMonth(d,p.language),frontDate:p.placement==="both"},t.value)))return true;
+  }
+  return false;
+ }
+ const durationMatch=async(mode,status,values,theme="classic")=>{
+  const img=await screen();return values.some(v=>img.equals(front({mode,status,theme},v)));
+ };
+ const launcher=async()=>(await(await req("/_emu/state")).json()).running;
+ check((await(await req("/api/version")).json()).api_semver==="27.16.0","stock firmware/API");
+ await cli("app","install",archive);
+ let p=await setting({});
+ await cli("app","run",id);
+ check(await until(()=>clockMatches(p)),"launch uses actual device wall time");
+ await shot("01-classic-clock");
+ await key("up");
+ check(await until(()=>durationMatch("Timer","READY",["25:00"])),"wheel selects timer");
+ await shot("02-timer-ready");
+ await key("ok");await key("down",4);await key("ok");
+ check(await until(()=>durationMatch("Timer","READY",["01:00"])),"timer preset selected");
+ await key("ok");await key("down",2);await key("ok");
+ await key("ok");await key("down");await key("ok");await key("up",10);await key("ok");
+ check(await until(()=>durationMatch("Timer","READY",["00:10"])),"custom hours/minutes/seconds accepted");
+ await key("start");
+ check(await until(()=>durationMatch("Timer","RUNNING",Array.from({length:10},(_,i)=>durationText((i+1)*1000)))),"Start runs timer");
+ await key("up");
+ check(await until(()=>durationMatch("Stopwatch","READY",["00:00"])),"wheel selects stopwatch without stopping timer");
+ await key("start");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:16},(_,i)=>durationText(i*1000)))),"stopwatch starts independently");
+ await shot("03-stopwatch-running");
+ check(await until(()=>durationMatch("Timer","DONE",["00:00"]),16000),"timer completion visible from stopwatch");
+ await shot("04-timer-done");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:35},(_,i)=>durationText(i*1000)))),"completion returns to still running stopwatch");
+ await key("start");
+ check(await until(()=>durationMatch("Stopwatch","PAUSED",Array.from({length:40},(_,i)=>durationText(i*1000)))),"stopwatch pauses");
+ const paused=await screen();await wait(1300);check((await screen()).equals(paused),"paused stopwatch stable");
+ await key("ok");
+ check(await until(()=>durationMatch("Stopwatch","READY",["00:00"])),"OK resets paused stopwatch");
+ await key("up");
+ check(await until(()=>clockMatches(p)),"wheel wraps to clock");
+ p=await setting({theme:"station",show_seconds:true,time_format:"12h",date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"});
+ check(await until(()=>clockMatches(p),14000),"grouped settings apply 12h, seconds, date and Station theme");
+ await shot("05-station-localized");
+ p=await setting({theme:"color",time_format:"24h",date_placement:"rear",show_seconds:false,date_format:"YYYY-MM-DD",date_language:"de"});
+ check(await until(()=>clockMatches(p),14000),"Color theme and independent date format apply");
+ await shot("06-color-clock");
+ await key("down");await key("start");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:10},(_,i)=>durationText(i*1000)),"color")),"stopwatch restarts");
+ await key("back");check(await until(async()=>await launcher()===null),"Back exits while timing is active");
+ await wait(1600);await cli("app","run",id);
+ check(await until(()=>clockMatches(p)),"relaunch always starts in Clock");
+ await key("down");
+ check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:30},(_,i)=>durationText((i+1)*1000)),"color")),"running stopwatch survives relaunch");
+ await key("start");await key("ok");
+ await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");
+ await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
+}finally{await s?.stop();await rm(data,{recursive:true,force:true});}

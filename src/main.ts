@@ -1,29 +1,189 @@
 import {device} from "@shared/device";
 import manifest from "./appmeta/manifest.json";
-
-// Preparation probe, not the clock implementation. Fixed sample time is intentional.
+import {defaults,preferences,quietAt} from "./preferences.ts";
+import type {Preferences,Theme} from "./preferences.ts";
+import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,dayMonth,durationText} from "./time.ts";
+import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets} from "./timing.ts";
+import {Flipper} from "./flip.ts";
+import {render} from "./display.ts";
+import type {Mode,Scene} from "./display.ts";
+const modes:Mode[]=["Clock","Timer","Stopwatch"],themes:Theme[]=["classic","station","color"];
+const stateKey="timing-v1";
+const cycle=(n:number,d:number,total:number)=>((n+d)%total+total)%total;
+type Editor={kind:"theme";index:number}|{kind:"preset";index:number}|{kind:"custom";field:number;parts:number[]};
 function main():void{
- let stopped=false,drawing=false,pending=false,alternate=false;
- function draw():void{
-  if(stopped)return;
-  if(drawing){pending=true;return;}
-  drawing=true;pending=false;
-  const settled=():void=>{drawing=false;if(!stopped&&pending)draw();};
-  void device.DisplayDraw({application_name:manifest.id,priority:50,elements:[
-   {type:"rectangle",id:"front-bg",x:0,y:0,width:72,height:16,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-   {type:"text",id:"front-text",text:alternate?"01:49":"FLIP CLOCK",font:alternate?"bold":"small",x:36,y:8,align:"center",color:"#F5DFC1FF",z_index:1},
-   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-   {type:"text",id:"rear-head",display:"back",text:"FLIP CLOCK",font:"bold",x:3,y:3,align:"top_left",color:"#FFFFFFFF",z_index:1},
-   {type:"text",id:"rear-state",display:"back",text:alternate?"01:49  /  SAMPLE":"DEVELOPMENT PROBE",font:"small",x:3,y:24,align:"top_left",color:"#FFFFFFFF",z_index:1},
-   {type:"text",id:"rear-note",display:"back",text:"NOT A LIVE CLOCK",font:"small",x:3,y:40,align:"top_left",color:"#B8B8B8FF",z_index:1},
-   {type:"text",id:"rear-help",display:"back",text:"OK TEST / BACK EXIT",font:"small",x:3,y:66,align:"top_left",color:"#B8B8B8FF",z_index:1}
-  ]},{timeout:1600}).then(settled,()=>{console.error("Flip Clock probe draw failed");settled();});
+ const elapsed=new ElapsedClock(),wall=new WallClock(),flip=new Flipper();
+ let p:Preferences={...defaults},themeOverride:Theme|undefined;
+ let timing=fresh(),mode:Mode="Clock",edit:Editor|undefined;
+ let running=true,loaded=false,busy=false,nextTime=0,nextSettings=0,wallReadOk=false;
+ let notice="",noticeUntil=0,doneUntil=0,audioBusy=false,audioUntil=0,audioGeneration=0;
+ let drawing=false,pending=false,lastScene="",ack:Record<string,string>={},retryAt=0,drawMs=0;
+ let rawSaved:unknown;
+ try{const raw=localStorage.getItem(stateKey);rawSaved=raw?JSON.parse(raw):null;}catch{rawSaved=null;}
+ const now=()=>elapsed.advance(Date.now());
+ const inform=(s:string,n:number)=>{notice=s;noticeUntil=n+2400;};
+ function save(n:number){
+  if(!loaded)return;
+  try{localStorage.setItem(stateKey,JSON.stringify(snapshot(timing,n,wall.now(n)??0)));}catch{inform("SAVE FAILED",n);}
  }
- const unbind=listen("input",event=>{
-  if(stopped||event.action!=="short")return;
-  if(event.key==="ok"){alternate=!alternate;draw();}
-  else if(event.key==="back"){stopped=true;pending=false;setTimeout(unbind,0);}
- });
- draw();
+ function allowed(n:number){const d=wall.local(n);return !quietAt(p,d?d.hour*60+d.minute:null);}
+ function silence(){
+  audioGeneration++;
+  if(audioBusy||Date.now()<audioUntil)void device.AudioStop({timeout:500}).catch(()=>undefined);
+  audioUntil=0;
+ }
+ function cue(name:"flip"|"done",n:number){
+  if(!running||audioBusy||!allowed(n))return;
+  const gen=audioGeneration;audioBusy=true;audioUntil=Date.now()+(name==="done"?900:200);
+  void device.AudioPlay({application_name:manifest.id,path:"sounds/"+name+".snd"},{timeout:500}).then(()=>{audioBusy=false;if(!running||gen!==audioGeneration||!allowed(now()))silence();},()=>{audioBusy=false;});
+ }
+ function load(n:number,epoch:number|null){
+  if(loaded)return;
+  const restored=restore(rawSaved,n,epoch);timing=restored.timings;rawSaved=null;loaded=true;
+  if(restored.completed)inform("TIMER FINISHED",n);
+  if(restored.uncertain)inform("RESTORE PAUSED",n);
+  // Record the recovered state so the same offline completion isn't repeated.
+  if(restored.completed||restored.uncertain)save(n);
+ }
+ async function poll(){
+  if(!running||busy)return;
+  const n=now(),work=n>=nextTime?"time":n>=nextSettings?"settings":null;
+  if(!work)return;busy=true;
+  try{
+   if(work==="time"){
+    nextTime=n+15000;
+    const r=await fetch("http://"+__BUSY_ADDR__+"/api/time",{method:"GET"});
+    if(!r.ok)throw Error("time");
+    const v=await r.json() as {timestamp?:unknown},sample=parseTimestamp(v.timestamp);
+    if(!sample)throw Error("time");
+    if(!running)return;
+    const at=now();wall.sync(sample,at);wallReadOk=true;load(at,sample.epoch);
+   }else{
+    nextSettings=n+5000;
+    const r=await device.AppsSettingsGet({app_id:manifest.id},{timeout:1600});
+    if(!running)return;
+    const next=preferences(r.values);
+    if(next.theme!==p.theme)themeOverride=undefined;
+    if(JSON.stringify(next)!==JSON.stringify(p)){
+     const prior=p;p=next;flip.reset();
+     if((prior.clicks&&!p.clicks)||(prior.completion&&!p.completion)||!allowed(now()))silence();
+    }
+   }
+  }catch{
+   if(running&&work==="time"){const at=now();wallReadOk=false;nextTime=at+3000;load(at,null);}
+  }finally{busy=false;if(running)paint();}
+ }
+ function changeMode(delta:number){mode=modes[cycle(modes.indexOf(mode),delta,modes.length)];edit=undefined;flip.reset();}
+ const durationValue=(parts:number[])=>parts[0]*3600+parts[1]*60+parts[2];
+ function rearm(ms:number,n:number){
+  if(setDuration(timing,ms,n)){save(n);edit=undefined;flip.reset();}
+  else inform("PAUSE FIRST",n);
+ }
+ function processDone(n:number){
+  if(!loaded)return;
+  const done=tick(timing,n);
+  if(done.timerDone){save(n);doneUntil=n+3500;edit=undefined;flip.reset();if(p.completion)cue("done",n);}
+  if(done.watchDone){save(n);inform("WATCH LIMIT",n);}
+ }
+ function makeScene(n:number):Scene{
+  const d=wall.local(n),current=doneUntil>n?"Timer":mode;
+  let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined;
+  const timer=valueAt(timing.timer,n,true),watch=valueAt(timing.watch,n,false);
+  const other=[timing.timer.state==="running"&&current!=="Timer"?"T RUN":"",timing.watch.state==="running"&&current!=="Stopwatch"?"S RUN":""].filter(Boolean).join(" ");
+  let hasSeconds=true;
+  if(current==="Clock"){
+   hasSeconds=p.seconds;
+   if(d){
+    const t=clockText(d,p);value=t.value;period=t.period;
+    if(p.placement!=="off"){date=dateText(d,p.date);day=dayMonth(d,p.language);}
+   }else value=p.seconds?"--:--:--":"--:--";
+   status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
+   detail=status||date;footer="TURN MODE / OK THEME";
+  }else if(current==="Timer"){
+   value=durationText(timer,true);status=timing.timer.state.toUpperCase();detail="TIMER "+status;footer="START/PAUSE / OK SET";
+  }else{
+   value=durationText(watch);status=timing.watch.state.toUpperCase();detail="STOPWATCH "+status;footer=timing.watch.state==="running"?"START PAUSE":"START / OK RESET";
+  }
+  if(doneUntil>n){value="00:00";status="DONE";detail="TIMER COMPLETE";footer="RETURNING TO VIEW";}
+  if(edit?.kind==="theme"&&doneUntil<=n){
+   theme=themes[edit.index];editor=theme.toUpperCase();detail="TEMP THEME PREVIEW";day="OK SELECT / BACK";footer="TURN THEME";
+  }else if(edit?.kind==="preset"&&doneUntil<=n){
+   const sec=presets[edit.index];value=durationText(sec===undefined?timing.duration:sec*1000,true);
+   editor=edit.index===presets.length?"CUSTOM":edit.index===presets.length+1?"RE-ARM":"PRESET "+String(edit.index+1);
+   detail=editor;day="TURN / OK SELECT";footer="BACK CANCEL";
+  }else if(edit?.kind==="custom"&&doneUntil<=n){
+   const sec=durationValue(edit.parts);value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
+   editor=["SET HOURS","SET MINUTES","SET SECONDS"][edit.field];field=edit.field;
+   detail=editor;day=sec===0?"NONZERO REQUIRED":"TURN VALUE / OK NEXT";footer="BACK CANCEL";
+  }
+  if(noticeUntil>n&&!edit){if(current==="Clock")footer=notice;else detail=notice;}
+  if(!loaded){value=p.seconds?"--:--:--":"--:--";status="SYNC TIME";detail="RESTORING STATE";footer="PLEASE WAIT";}
+  const style=edit||drawMs>380?"off":p.style;
+  const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
+  const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
+  const major=flip.update(value,key,style,p.speed,n);
+  if(!edit&&changed&&style!=="off"&&p.clicks&&(major||p.secondClicks)&&doneUntil<=n)cue("flip",n);
+  return {mode:current,value:flip.frame(n),theme,period,date,day,frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field};
+ }
+ function paint(){
+  if(!running)return;
+  if(drawing){pending=true;return;}
+  if(Date.now()<retryAt)return;
+  const scene=makeScene(now()),fingerprint=JSON.stringify(scene);
+  if(fingerprint===lastScene)return;
+  const elements=render(scene),next:Record<string,string>={};
+  const changed=elements.filter(el=>{const s=el.type==="xpmbitmap"?el.data:JSON.stringify(el);next[el.id]=s;return ack[el.id]!==s;});
+  if(!changed.length){lastScene=fingerprint;return;}
+  drawing=true;pending=false;const start=Date.now();
+  void device.DisplayDraw({application_name:manifest.id,priority:50,elements:changed},{timeout:1600}).then(()=>{
+   ack=next;lastScene=fingerprint;
+   const took=Math.max(0,Date.now()-start);drawMs=drawMs?drawMs*0.65+took*0.35:took;
+  },()=>{ack={};lastScene="";retryAt=Date.now()+350;}).then(()=>{drawing=false;if(pending&&running)paint();});
+ }
+ function handle(event:BusyInputEvent){
+  if(!running)return;
+  const n=now();if(!loaded&&!(event.key==="back"&&event.action==="short"))return;
+  processDone(n);
+  if(event.key==="encoder"){
+   if(doneUntil>n)doneUntil=0;
+   if(edit?.kind==="theme")edit.index=cycle(edit.index,event.delta,themes.length);
+   else if(edit?.kind==="preset")edit.index=cycle(edit.index,event.delta,presets.length+2);
+   else if(edit?.kind==="custom"){const i=edit.field;edit.parts[i]=cycle(edit.parts[i],event.delta,i===0?100:60);}
+   else changeMode(event.delta);
+   paint();return;
+  }
+  if(event.action!=="short")return;
+  if(doneUntil>n){doneUntil=0;flip.reset();paint();return;}
+  if(event.key==="back"){
+   if(edit){edit=undefined;flip.reset();paint();return;}
+   save(n);running=false;clearInterval(timer);silence();setTimeout(unbind,0);return;
+  }
+  if(event.key==="start"){
+   if(!edit){
+    if(mode==="Timer"){timing.timer=toggle(timing.timer,n,true,timing.duration);save(n);}
+    else if(mode==="Stopwatch"){timing.watch=toggle(timing.watch,n,false);save(n);}
+    else inform("TURN FOR TIMER",n);
+   }
+  }else if(event.key==="ok"){
+   if(edit?.kind==="theme"){themeOverride=themes[edit.index];edit=undefined;flip.reset();}
+   else if(edit?.kind==="preset"){
+    if(edit.index===presets.length){
+     const nSec=Math.round(timing.duration/1000);edit={kind:"custom",field:0,parts:[Math.floor(nSec/3600),Math.floor(nSec/60)%60,nSec%60]};
+    }else rearm(edit.index===presets.length+1?timing.duration:presets[edit.index]*1000,n);
+   }else if(edit?.kind==="custom"){
+    if(edit.field<2)edit.field++;
+    else if(durationValue(edit.parts)>0)rearm(durationValue(edit.parts)*1000,n);
+    else inform("NONZERO REQUIRED",n);
+   }else if(mode==="Clock"){edit={kind:"theme",index:themes.indexOf(themeOverride??p.theme)};}
+   else if(mode==="Timer"){
+    if(timing.timer.state==="running")inform("PAUSE FIRST",n);
+    else{const i=presets.indexOf(Math.round(timing.duration/1000));edit={kind:"preset",index:i<0?presets.length:i};}
+   }else if(resetWatch(timing,n))save(n);else inform("PAUSE FIRST",n);
+  }
+  paint();
+ }
+ const unbind=listen("input",handle);
+ const timer=setInterval(()=>{const n=now();processDone(n);void poll();paint();},100);
+ paint();void poll();
 }
 main();

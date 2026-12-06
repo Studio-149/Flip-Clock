@@ -2,11 +2,11 @@
 
 A little mechanical clock for your desk. Three modes, three faces, one satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Status: development bootstrap 0.0.1, not the working clock or a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.0 — first development implementation. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
-## Agreed product
+## Features and playtest
 
 - Clock, Timer and Stopwatch all use animated flip cards. Clock has optional seconds (on by default) and optional date; durations have no date.
 - Classic, Station and Color themes. Choose Classic Flip, Board Flip, Mechanical Roll or Off independently of the theme, with three speed settings.
@@ -18,7 +18,7 @@ Independent, offline BUSY Bar application by Studio 149. **Status: development b
 
 [Agreed brief](docs/APP-BRIEF.md) · [Decision record](docs/DECISIONS.md) · [Development sequence](docs/DEVELOPMENT.md) · [Acceptance plan](docs/VALIDATION.md) · [Native artwork](docs/ARTWORK.md)
 
-## Build the starter
+## Build and test
 
 Node 24.16.0, independent npm lockfile:
 
@@ -29,6 +29,12 @@ npm test
 npm run build
 ```
 
-The expected output is `dist/dev.studio149.flipclock.tgz`. The current probe displays FLIP CLOCK; OK toggles an explicitly fixed 01:49 sample and Back exits. Settings are checked in as a proposed native schema, not yet wired to live behavior.
+The expected output is `dist/dev.studio149.flipclock.tgz`. Use `BUSY_EMULATOR_DIR=/path/to/official/emulator npm run test:native` for the native smoke/playtest fixture. The app reads actual local device time and settings, stores only local timing snapshots, and makes no external network requests.
 
 No private Lab checkout is necessary to build. Test the final app on stock firmware 1.5.1 / API 27.16.0, and reread current BUSY instructions before release. [MIT license](LICENSE) · [Distribution notices](src/THIRD_PARTY_NOTICES.txt).
+
+## Provisional controls
+
+Turn the wheel to select Clock, Timer or Stopwatch. Start/Pause operates only the selected timing mode. OK on Clock previews a temporary theme (native Setup remains the persistent default); on Timer opens presets/custom duration or re-arm when paused/stopped; on Stopwatch resets only while not running. In an editor turn to adjust, OK selects/advances, Back cancels; Start does not start a timer while editing. Back otherwise exits. Timer completion temporarily overlays any view, then returns. An input may dismiss the completion frame. The first playtest must settle the controls before release.
+
+Clock time is synchronized with the local `/api/time` timestamp and offset at launch and about every 15 seconds. The runtime has no verified monotonic timer API here; duration anchors use observed `Date.now()` differences, skipping negative or over-five-minute discontinuities while open. Smaller forward clock changes may affect elapsed timing. Reopening restores from a validated UTC timestamp and pauses a saved running session if time is uncertain. This is not a calibrated stopwatch or background alarm. Compact weekday/month labels use documented ASCII transliterations. Display animation shortens or falls back to static when draw acknowledgements are slow. Sounds are optional and off by default. See [validation](docs/VALIDATION.md) for what actually passed.

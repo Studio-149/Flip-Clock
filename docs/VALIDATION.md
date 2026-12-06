@@ -1,6 +1,6 @@
-# Acceptance plan (not executed product tests)
+# Flip Clock 0.1.0 development validation
 
-0.0.1 is only the prepared starter. CI covers lock/manifest consistency, settings and original icon dimensions, typecheck and packaging. Native probe launch/OK/Back, live time, product timing, settings UI, rendering and physical controls remain separate evidence.
+The first product implementation is checked in. CI checks the clean build, original assets, grouped schema and focused pure clock/timing/render models. The separate official emulator workflow exercises actual device time, native controls, timer and stopwatch independence, persisted state and grouped settings. See workflow results; no product checks are marked passed until observed. Physical hardware and user control approval remain separate.
 
 ## Before release
 

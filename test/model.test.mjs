@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {defaults,preferences,quietAt,dateFormats} from "../src/preferences.ts";
+import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
+import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS} from "../src/timing.ts";
+import {Flipper} from "../src/flip.ts";
+import {render,cardLayout} from "../src/display.ts";
+
+test("device ISO timestamp is parsed with an explicit UTC offset",()=>{
+ const a=parseTimestamp("2026-12-06T01:49:38+01:00");
+ assert.equal(a.epoch,Date.UTC(2026,11,6,0,49,38));assert.equal(a.offset,60);
+ assert.deepEqual(parseTimestamp("2026-12-06T00:49:38Z"),{epoch:a.epoch,offset:0});
+ assert.equal(parseTimestamp("2026-12-06T04:49:38+0400").epoch,a.epoch);
+ assert.equal(parseTimestamp("2026-12-05T19:49:38-05").epoch,a.epoch);
+ assert.equal(parseTimestamp("2028-02-29T00:00:00Z").epoch,Date.UTC(2028,1,29));
+ for(const bad of ["2026-02-29T12:00:00Z","2026-04-31T12:00:00Z","2026-12-06T24:00:00Z","2026-12-06T01:49:38","2026-12-06T01:49:60Z","2026-12-06T01:49:38+01:60",null])assert.equal(parseTimestamp(bad),null);
+});
+test("local wall clock correct around midnight, leap day and offset changes",()=>{
+ const a=parseTimestamp("2028-02-28T23:59:59+01:00"),d=localTime(a.epoch+1000,a.offset);
+ assert.deepEqual(d,{year:2028,month:2,day:29,weekday:2,hour:0,minute:0,second:0});
+ const first=parseTimestamp("2026-03-29T01:59:59+01:00"),next=parseTimestamp("2026-03-29T03:00:00+02:00");
+ assert.equal(next.epoch-first.epoch,1000);
+ const fall=parseTimestamp("2026-10-25T02:59:59+02:00"),second=parseTimestamp("2026-10-25T02:00:00+01:00");
+ assert.equal(second.epoch-fall.epoch,1000);
+});
+test("12h midnight/noon, 24h and optional seconds",()=>{
+ const d=localTime(Date.UTC(2026,11,6,0,49,38),0),p={...defaults,hour12:true};
+ assert.deepEqual(clockText(d,p),{value:"12:49:38",period:"AM"});
+ assert.deepEqual(clockText({...d,hour:12},p),{value:"12:49:38",period:"PM"});
+ assert.deepEqual(clockText({...d,hour:17},{...p,seconds:false}),{value:"05:49",period:"PM"});
+ assert.deepEqual(clockText({...d,hour:17},defaults),{value:"17:49:38",period:""});
+});
+test("all numeric date formats and six localized label sets",()=>{
+ const d=localTime(Date.UTC(2026,11,6,1,49),0);
+ const expected=["06.12.2026","06/12/2026","12/06/2026","12/06/26","06/12/26","2026-12-06","06 12 2026","12 06 2026","12 06 26"];
+ assert.deepEqual(dateFormats.map(f=>dateText(d,f)),expected);
+ assert.deepEqual(["en","de","tr","fr","es","it"].map(lang=>dayMonth(d,lang)),["SUN 06 DEC","SO 06 DEZ","PAZ 06 ARA","DIM 06 DEC","DOM 06 DIC","DOM 06 DIC"]);
+});
+test("native grouped settings, independent localization and fail-safe quiet hours",()=>{
+ const p=preferences({appearance:{theme:"color"},clock:{time_format:"12h",show_seconds:false,date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"},animation:{style:"roll",speed:"fast"},sound:{clicks:true,quiet_start:"22:00:00",quiet_end:"07:00:00"}});
+ assert.equal(p.theme,"color");assert.equal(p.style,"roll");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
+ assert.equal(p.seconds,false);assert.equal(p.hour12,true);assert.equal(p.placement,"both");
+ assert.equal(quietAt(p,21*60),false);assert.equal(quietAt(p,22*60),true);assert.equal(quietAt(p,60),true);assert.equal(quietAt(p,7*60),false);
+ assert.equal(quietAt(p,null),true);assert.equal(quietAt({...p,quietStart:0,quietEnd:0},120),true);
+ assert.equal(quietAt({...p,quiet:false},null),false);
+ assert.deepEqual(preferences({}),defaults);
+});
+test("elapsed anchor skips negative and large discontinuities; wall offset updates separately",()=>{
+ const e=new ElapsedClock();
+ assert.equal(e.advance(10000),0);assert.equal(e.advance(11000),1000);assert.equal(e.advance(100),1000);
+ assert.equal(e.advance(200),1100);assert.equal(e.advance(9999999),1100);
+ const w=new WallClock();assert.equal(w.now(e.value),null);
+ w.sync({epoch:100000,offset:60},e.value);assert.equal(w.now(e.value+2300),102300);
+ w.sync({epoch:102000,offset:120},e.value+2300);assert.equal(w.now(e.value+3300),103000);
+});
+test("adaptive duration with correct rounding near zero and one hour",()=>{
+ assert.equal(durationText(0,true),"00:00");assert.equal(durationText(1,true),"00:01");assert.equal(durationText(1),"00:00");
+ assert.equal(durationText(3599000),"59:59");assert.equal(durationText(3599999,true),"01:00:00");assert.equal(durationText(3600000),"01:00:00");
+ assert.equal(durationText(MAX_MS),"99:59:59");
+});
+test("independent timer and stopwatch pause/resume and one completion",()=>{
+ const t=fresh();assert.equal(setDuration(t,5000,0),true);
+ t.timer=toggle(t.timer,0,true,t.duration);t.watch=toggle(t.watch,1000,false);
+ assert.equal(valueAt(t.timer,2000,true),3000);assert.equal(valueAt(t.watch,2000,false),1000);
+ t.timer=toggle(t.timer,2000,true,t.duration);assert.equal(valueAt(t.timer,10000,true),3000);
+ assert.equal(valueAt(t.watch,10000,false),9000);
+ t.timer=toggle(t.timer,10000,true,t.duration);assert.equal(tick(t,13000).timerDone,true);
+ assert.equal(tick(t,14000).timerDone,false);assert.equal(valueAt(t.watch,14000,false),13000);
+ assert.equal(resetWatch(t,14000),false);
+ t.watch=toggle(t.watch,14000,false);assert.equal(resetWatch(t,14000),true);
+ assert.equal(t.watch.value,0);assert.equal(t.timer.state,"done");
+ t.timer=toggle(t.timer,15000,true,t.duration);assert.equal(t.timer.value,5000);
+});
+test("duration editor rejects invalid values and running reset; stopwatch limit",()=>{
+ const t=fresh();for(const n of [0,-1,NaN,MAX_MS+1])assert.equal(setDuration(t,n,0),false);
+ t.timer=toggle(t.timer,0,true,t.duration);assert.equal(setDuration(t,1000,0),false);
+ t.watch={state:"running",value:MAX_MS-100,anchor:0};assert.equal(tick(t,200).watchDone,true);
+ assert.equal(t.watch.value,MAX_MS);assert.equal(tick(t,300).watchDone,false);
+});
+test("saved running sessions independently restore using UTC elapsed time",()=>{
+ const t=fresh();setDuration(t,5000,0);t.timer=toggle(t.timer,0,true,t.duration);t.watch=toggle(t.watch,0,false);
+ const s=snapshot(t,1000,Date.UTC(2026,11,6,1));
+ const r=restore(s,0,s.epoch+10000);
+ assert.equal(r.completed,true);assert.equal(r.timings.timer.state,"done");assert.equal(r.timings.watch.value,11000);
+ assert.equal(restore(s,0,s.epoch-1000).timings.timer.state,"paused");
+ assert.equal(restore(s,0,null).uncertain,true);
+ assert.equal(restore({...s,version:2},0,s.epoch).timings.timer.state,"ready");
+ assert.equal(restore({...s,watch:{state:"ready",value:500}},0,s.epoch).timings.watch.value,0);
+});
+test("paused timer state stays paused across arbitrarily long closure",()=>{
+ const t=fresh();t.timer=toggle(t.timer,0,true,t.duration);t.timer=toggle(t.timer,3000,true,t.duration);
+ const s=snapshot(t,5000,100000000);
+ const r=restore(s,0,s.epoch+86400000);
+ assert.equal(r.timings.timer.value,t.duration-3000);assert.equal(r.timings.timer.state,"paused");
+});
+test("changed-digit, full board, roll and off settle to latest value",()=>{
+ for(const style of ["changed","board","roll","off"]){
+  const f=new Flipper(),key="Clock|seconds";
+  f.update("17:49:59",key,style,"normal",0);
+  assert.equal(f.update("17:50:00",key,style,"normal",1000),true);
+  const a=f.frame(1080);
+  assert.equal(a.moving,style!=="off");
+  if(style==="changed")assert.equal(a.phases[0],0);
+  if(style==="board")assert.ok(a.phases[0]>0);
+  assert.equal(f.frame(1900).digits,"17:50:00");
+  f.update("17:50:01",key,style,"normal",2000);assert.equal(f.frame(2010).digits,"17:50:01");
+  f.update("17:50:09",key,style,"normal",2200);assert.equal(f.frame(3000).digits,"17:50:09");
+ }
+});
+test("six-digit clock with AM/PM and full date stays within exact native pixel budget",()=>{
+ const base={mode:"Clock",value:{digits:"01:49:38",phases:[0,0,0,0,0,0,0,0],moving:false},theme:"classic",period:"AM",date:"12/06/2026",day:"SUN 06 DEC",frontDate:true,status:"",detail:"",footer:"TURN MODE",other:""};
+ for(const theme of ["classic","station","color"]){
+  for(const period of ["","AM","PM"]){
+   const elements=render({...base,theme,period});
+   for(const [id,w,h] of [["front",72,16],["rear-cards",140,32]]){
+    const l=elements.find(x=>x.id===id).data.split("\n"),[width,height,count]=l[1].split(" ").map(Number);
+    assert.deepEqual([width,height],[w,h]);assert.equal(l.length,2+count+h);assert.ok(l.slice(2+count).every(r=>r.length===w));
+   }
+   const layout=cardLayout(base.value.digits,72,!!period);assert.ok(layout.start+layout.actual<=72);
+  }
+ }
+ const a=render({...base,mode:"Timer",period:"",date:"",day:"",frontDate:false,value:{digits:"25:00",phases:[],moving:false},status:"READY",detail:"TIMER READY"});
+ assert.ok(a.every(x=>x.type!=="text"||!x.text.includes("2026")));
+});

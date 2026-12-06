@@ -1,6 +1,6 @@
 # Development handoff
 
-The prepared 0.0.1 repository is independent and buildable. Its generic SDK client, TypeScript configuration, pinned npm dependencies and original-license notices derive from Studio 149's tested Busy Jelly 1.0.0 source at 59d37aef9586aa0c294df36e6b4a3e56ec5ac6f1; the package identity is replaced and no Jellyfin logic or settings helper is copied. The minimal launch/exit probe makes no external requests. Preserve its license and lockfile. Do not scaffold over it.
+The independent 0.1.0 repository replaces the prepared 0.0.1 probe. Its generic SDK client, TypeScript configuration, pinned npm dependencies and original-license notices derive from Studio 149's tested Busy Jelly 1.0.0 source at 59d37aef9586aa0c294df36e6b4a3e56ec5ac6f1; the package identity is replaced and no Jellyfin logic or settings helper is copied. The application makes no external requests. Preserve its license and lockfile. Do not scaffold over it.
 
 ## Build and first check
 
@@ -25,4 +25,4 @@ Fetch https://go.busy.app/agents first; it was inaccessible during preparation. 
 5. **Polish:** original sound cues, optional per-second clicks, local-time quiet hours (including midnight), completion overlay across views, no audio/draw backlog. Test lost/slow draws, recovery, both active timers, long run memory, startup/exit and settings changes.
 6. **Release:** stock emulator + actual hardware playtest, exact native gallery, bundled notices and licenses, clean build, local official preflight, exact source pin and separate owner authorization for catalog/contest. Do not rush an unverified release for the deadline.
 
-No app source beyond the development probe is implemented here. Update the validation record with actual outcomes; do not treat plans or concept art as passed tests.
+The first implementation separates preferences.ts, time.ts, timing.ts, flip.ts, pixels.ts, display.ts and main.ts. Original sound cues can be regenerated with npm run sounds. The clock polls the documented local time timestamp/offset; duration anchors use observed Date.now differences with negative and >5 minute discontinuity rejection. Smaller forward corrections may affect elapsed time, and real-device time resolution/latency remains to measure. Native setup theme is persistent; quick theme selection is temporary. Update validation with actual outcomes; do not treat plans or concept art as passed tests.
