@@ -13,6 +13,7 @@ const emu=process.env.BUSY_EMULATOR_DIR;
 assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
 const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
 const {encodeScreenPng}=await import(pathToFileURL(join(emu,"packages/server/capture/png.mjs")));
+const {barLog}=await import(pathToFileURL(join(emu,"packages/server/cli/system.mjs")));
 const exec=promisify(execFile),id="dev.studio149.flipclock",archive=resolve("dist",id+".tgz");
 const out=resolve(process.env.BUSY_TEST_OUT||".busy-test/native");
 await mkdir(out,{recursive:true});
@@ -140,4 +141,17 @@ try{
  check(await until(()=>clockMatches(p),14000),"animation Off restores static clock face");
  await key("back");check(await until(async()=>await launcher()===null),"final Back terminates native app");
  await writeFile(join(out,"report.json"),JSON.stringify({firmware:"1.5.1",checks,packageBytes:(await readFile(archive)).length,fixture:"stock device time and controlled local settings"},null,2)+"\n");
+}catch(e){
+ if(s){
+  try{
+   const response=await fetch(s.url+"/api/screen?display=0");
+   const png=encodeScreenPng("front",Buffer.from(await response.text(),"base64"));
+   await writeFile(join(out,"failure-front.png"),png);
+   console.log("Failure front PNG (base64)",png.toString("base64"));
+   const log=await barLog(s.port);
+   await writeFile(join(out,"failure-log.json"),JSON.stringify(log,null,2));
+   console.log("Failure log",JSON.stringify(log).slice(-6000));
+  }catch(err){console.error("Diagnostic capture failed",String(err));}
+ }
+ throw e;
 }finally{await s?.stop();await rm(data,{recursive:true,force:true});}

@@ -60,12 +60,6 @@ export class Bitmap{
   this.rect(x,y+mid,w,1,7);
   this.rect(x,y+mid,1,1,4);this.rect(x+w-1,y+mid,1,1,4);
  }
- // Fixed-position rear strips keep most pixels unchanged on a seconds tick.
- slice(x:number,w:number):Bitmap{
-  const b=new Bitmap(w,this.height);
-  for(let y=0;y<this.height;y++)b.data.set(this.data.subarray(y*this.width+x,y*this.width+x+w),y*w);
-  return b;
- }
  xpm(palette:Palette):string{
   const rows:string[]=[];
   for(let y=0;y<this.height;y++){let s="";for(let x=0;x<this.width;x++)s+=symbols[this.data[y*this.width+x]];rows.push(s);}
