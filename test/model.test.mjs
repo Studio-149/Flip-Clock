@@ -192,6 +192,31 @@ test("Graphite flips both digits of the changing pair, leaving hours still and s
  const settled=render({...scene,value:f.frame(1500)});
  assert.deepEqual(part(frame[0],4,31),part(settled[0],4,31));
  assert.notDeepEqual(part(frame[0],42,8),part(settled[0],42,8),"the unchanged 4 folds with the 9");
- assert.equal(frame.find(e=>e.id==="rear-cards").text,"01:49:00");
+ assert.equal(frame.find(e=>e.id==="rear-cards").text,"01:49");
+ assert.equal(frame.find(e=>e.id==="rear-seconds").text,"00");
+ assert.equal(frame.find(e=>e.id==="rear-seconds-label").text,"SEC");
  assert.equal(settled[0].data,render({...scene,value:{digits:"01:49:28",phases:[],moving:false}})[0].data);
+});
+
+test("the painted Graphite face uniquely identifies every minute in both time formats",()=>{
+ const scene={mode:"Clock",theme:"graphite",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+ for(const hour12 of [false,true]){
+  const seen=new Map();
+  for(let m=0;m<1440;m++){
+   const h=Math.floor(m/60),hh=hour12?(h%12||12):h;
+   const digits=String(hh).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+   const period=hour12?(h>=12?"PM":"AM"):"";
+   const key=render({...scene,period,value:{digits,phases:[],moving:false}})[0].data;
+   assert.ok(!seen.has(key),digits+" "+period+" collides with "+seen.get(key));
+   seen.set(key,digits+" "+period);
+  }
+  assert.equal(seen.size,1440);
+ }
+});
+
+test("the 4 shows its entire crossbar one pixel above the hinge",()=>{
+ const value={digits:"04:44:00",phases:[],moving:false};
+ const scene={mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+ const rows=render({...scene,value})[0].data.split("\n").slice(-16);
+ for(const x of [22,43,56])assert.equal(rows[7].slice(x,x+7),"6666666");
 });

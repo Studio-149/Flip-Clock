@@ -57,14 +57,20 @@ export function render(s:Scene):Elements{
  }
  const white="#FFFFFFFF",greyColor="#B8B8B8FF";
  const line=(id:string,text:string,y:number,align:"top_left"|"top_right"="top_left",x=3)=>({type:"text" as const,id,display:"back" as const,text:text.slice(0,32)||" ",font:"small" as const,x,y,align,color:greyColor,z_index:2});
+ const rearSeconds=isGraphite?s.value.digits.split(":")[2]??"": "";
+ const rearTime=isGraphite?s.value.digits.slice(0,5):s.value.digits;
  return [
   {type:"xpmbitmap",id:"front",x:0,y:0,data:front.xpm(isGraphite?graphiteColors:colors[s.theme==="graphite"?"classic":s.theme]),z_index:0},
   {type:"rectangle",id:"rear-bg",display:"back",x:0,y:0,width:148,height:80,fill:"solid",fill_colors:["#000000FF"],border_width:0,z_index:0},
-  {type:"text",id:"rear-cards",display:"back",text:s.value.digits+(s.period?" "+s.period:""),font:"large",x:4,y:18,align:"top_left",color:white,z_index:1},
-  {type:"text",id:"rear-mode",display:"back",text:s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
+  {type:"text",id:"rear-cards",display:"back",text:rearTime+(s.period?" "+s.period:""),font:isGraphite?"extra_large":"large",x:4,y:18,align:"top_left",color:white,z_index:1},
+  {type:"text",id:"rear-mode",display:"back",text:isGraphite?"FLIP CLOCK":s.mode.toUpperCase(),font:"bold",x:3,y:1,align:"top_left",color:white,z_index:2},
   line("rear-other",s.other,3,"top_right",144),
+  {...line("rear-seconds",rearSeconds,25,"top_right",142),font:"bold"},
+  {type:"rectangle",id:"rear-rule",display:"back",x:isGraphite?4:0,y:isGraphite?47:0,width:isGraphite?138:1,height:1,
+   fill:"solid",fill_colors:[isGraphite?"#3B3B3BFF":"#000000FF"],border_width:0,z_index:1},
+  line("rear-seconds-label",rearSeconds?"SEC":"",42,"top_right",144),
   line("rear-detail",s.detail||s.date,49),
   line("rear-day",s.day||s.status,59),
-  line("rear-footer",s.footer,70)
+  line("rear-footer",isGraphite&&!s.editor?"TURN: MODE   OK: FACE":s.footer,70)
  ];
 }

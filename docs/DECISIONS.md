@@ -40,3 +40,9 @@ Use an upward hinge for Classic Flip and Board Flip in Clock mode. The old lower
 ## Graphite Twin playtest
 
 Graphite Twin is an optional Clock face with one hours card and one minutes card, each spanning two digits. On ordinary minute changes the two digits share one physical-looking flap; the hours stay still. Clock seconds and date, when enabled, go on the rear for this face. The other Clock faces and duration modes remain available. Try it without changing your default: Clock OK, turn to Graphite Twin, OK to select. Set it in Setup only if you want it to persist.
+
+## Catalog differentiation
+
+The [official Clock](https://apps.busy.app/apps/app.busy.clock) is the clarity benchmark. [Nixie Clock](https://apps.busy.app/apps/me.negenii.nixie) and [Blocks Clock](https://apps.busy.app/apps/me.negenii.blocks-clock) already offer expressive full-time animation. Do not compete by adding constant movement or filling the face with modes. Graphite Twin is a two-leaf instrument: strong time at a glance, a quiet front, visible mechanism on the minute, with seconds, date and controls on the rear. Keep the screen hierarchy and cadence when judging new details.
+
+The first Graphite font let the fixed seam hide every distinguishing pixel of a few 0/8 combinations. The replacement uses glyphs drawn at seven-pixel width and a test that compares actual settled pixels for every minute in both time formats. The front bearings stay fixed while the full moving leaf briefly catches a contrasting edge. The rear reserves a small separate readout for seconds instead of appending them to the main number.

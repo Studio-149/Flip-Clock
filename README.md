@@ -2,14 +2,14 @@
 
 A little mechanical clock for your desk. Three modes and a satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 0.1.4 development playtest. Not a submitted app.**
+Independent, offline BUSY Bar application by Studio 149. **Version 0.1.5 development playtest. Not a submitted app.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
 ## Features and playtest
 
 - Clock, Timer and Stopwatch use flip cards on the front, with plain native digits on the rear for speed. In Clock mode the seconds always go straight to the new digit. Classic Flip and Board Flip turn minute and hour cards upward around the middle seam. The clock has optional seconds (on by default) and an optional date; durations have no date.
-- Classic, Station and Color themes, plus the optional Graphite Twin Clock face. Graphite uses one broad hours flap and one minutes flap, with seconds and optional date at the rear. Timer and Stopwatch use their existing Classic layout when Graphite is selected. Choose Classic Flip, Board Flip, Mechanical Roll or Off, with three speeds. Graphite keeps its paired motion in place of Mechanical Roll.
+- Classic, Station and Color themes, plus the optional Graphite Twin Clock face. Graphite Twin draws its numerals at native resolution. One broad hours flap and one minutes flap share the front; a separate rear seconds readout keeps the front calm. Timer and Stopwatch use their existing Classic layout when Graphite is selected. Choose Classic Flip, Board Flip, Mechanical Roll or Off, with three speeds. Graphite keeps its paired motion in place of Mechanical Roll.
 - Clock supports 12-hour AM/PM and 24-hour time, independent date order/year formats and day/month languages. The default proposal is 24-hour, DD.MM.YYYY, rear date and English.
 - Timer: presets and custom hours/minutes/seconds. Stopwatch: start, pause and reset, no laps. Independent timing state; switching views does not stop either.
 - Always opens in Clock mode; restore saved timing state. No calendar, remote account, relay or background alarm promise.

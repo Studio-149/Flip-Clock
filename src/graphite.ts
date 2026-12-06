@@ -1,40 +1,68 @@
 import {Bitmap} from "./pixels.ts";
 import type {FlipFrame} from "./flip.ts";
 
-const glyph:Record<string,string[]>={"0": ["01110", "11011", "11011", "11011", "11011", "11011", "11011", "11011", "11011", "11011", "01110"], "1": ["00110", "01110", "10110", "00110", "00110", "00110", "00110", "00110", "00110", "00110", "11111"], "2": ["01110", "11011", "00011", "00011", "00110", "01100", "11000", "11000", "11000", "11000", "11111"], "3": ["11110", "00011", "00011", "00011", "00110", "01110", "00011", "00011", "00011", "00011", "11110"], "4": ["00011", "00111", "00111", "01111", "01111", "11011", "11011", "11111", "00011", "00011", "00011"], "5": ["11111", "11000", "11000", "11000", "11110", "00011", "00011", "00011", "00011", "11011", "01110"], "6": ["00111", "01100", "11000", "11000", "11110", "11011", "11011", "11011", "11011", "11011", "01110"], "7": ["11111", "00011", "00011", "00110", "00110", "01100", "01100", "01100", "11000", "11000", "11000"], "8": ["01110", "11011", "11011", "11011", "11011", "01110", "11011", "11011", "11011", "11011", "01110"], "9": ["01110", "11011", "11011", "11011", "11011", "01111", "00011", "00011", "00011", "00110", "11100"]};
-export const graphiteColors=["#060708","#454640","#292C2B","#EEE0BC","#D4C5A3","#636258","#1A1D1D","#08090A","#78766A","#222522"];
-const split=8;
+// Drawn at the actual seven-pixel width. Tabular figures with rounded shoulders,
+// a real leg on the 4, and no seven-segment or scaled-font artifacts.
+const type:Record<string,string[]>={
+ "0":["0011100","0110110","1100011","1100011","1100011","1100011","1100011","1100011","1100011","0110110","0011100"],
+ "1":["0001100","0011100","0111100","0001100","0001100","0001100","0001100","0001100","0001100","0001100","0111110"],
+ "2":["0111100","1100110","0000011","0000011","0000110","0001100","0011000","0110000","1100000","1100000","1111111"],
+ "3":["0111110","1100011","0000011","0000110","0011100","0000110","0000011","0000011","0000011","1100011","0111110"],
+ "4":["0000110","0001110","0011110","0110110","0110110","1111111","1111111","0000110","0000110","0000110","0000110"],
+ "5":["1111110","1100000","1100000","1100000","1111100","0000110","0000011","0000011","0000011","1100011","0111110"],
+ "6":["0011110","0110000","1100000","1100000","1111100","1100110","1100011","1100011","1100011","0110110","0011100"],
+ "7":["1111111","0000011","0000110","0000110","0001100","0001100","0011000","0011000","0110000","0110000","0110000"],
+ "8":["0111110","1100011","1100011","1100011","0110110","0011100","0110110","1100011","1100011","1100011","0111110"],
+ "9":["0011100","0110110","1100011","1100011","1100011","0110011","0011111","0000011","0000011","0000110","0111100"]
+};
+// Cabinet, bearing, upper leaf, lower leaf, top edge, lower lip,
+// printed top, printed bottom, seam, moving face, its edge and its shaded ink.
+export const graphiteColors=[
+ "#050708","#514A3C","#373B39","#292D2C","#51554D","#1A1D1D",
+ "#F1E5C8","#DDD0B3","#101312","#5C5B4D","#939079","#DCCA9F"
+];
+const seam=8;
 
 export function graphiteFace(frame:FlipFrame,period:string):Bitmap{
  const b=new Bitmap(72,16);
  const pair=(x:number,begin:number)=>{
-  const w=31, end=x+w-1;
-  b.rect(x+1,0,w-2,16,6);b.rect(x,2,w,12,6);
-  b.rect(x+1,1,w-2,7,1);b.rect(x+1,9,w-2,6,2);
-  b.rect(x+2,1,w-4,1,5);b.rect(x+2,14,w-4,1,9);
+  const width=30,end=x+width-1;
+  b.rect(x+1,1,width-2,7,2);
+  b.rect(x+1,9,width-2,6,3);
+  b.rect(x+2,1,width-4,1,4);
+  b.rect(x+2,14,width-4,1,5);
+  // Fixed end bearings: part of the cabinet, never part of moving artwork.
+  b.rect(x,7,1,3,1);b.rect(end,7,1,3,1);
+  b.rect(x,seam,width,1,8);
+  b.rect(x,seam,1,1,1);b.rect(end,seam,1,1,1);
+
   const phase=frame.from&&frame.phases.slice(begin,begin+2).find(n=>n===5||n===6)||0;
-  const line=(face:string,screenY:number,sourceY:number,ink:number)=>{
-   const row=sourceY-3;
-   if(row<0||row>=11||screenY===split)return;
+  const line=(face:string,y:number,glyphY:number,ink:number)=>{
+   const row=glyphY-2;
+   if(row<0||row>=11||y===seam)return;
    for(let col=0;col<2;col++){
-    const bits=glyph[face[begin+col]]?.[row]??(row===5?"11111":"00000");
-    for(let i=0;i<8;i++)if(bits[Math.floor(i*5/8)]==="1")b.rect(x+5+col*13+i,screenY,1,1,ink);
+    const bits=type[face[begin+col]]?.[row]??(row===5?"1111111":"0000000");
+    for(let i=0;i<7;i++)if(bits[i]==="1")b.rect(x+5+col*13+i,y,1,1,ink);
    }
   };
   const top=phase&&frame.from?frame.from:frame.digits;
-  for(let y=3;y<split;y++)line(top,y,y,3);
-  for(let y=split+1;y<=13;y++)line(frame.digits,y,y,4);
+  for(let y=2;y<seam;y++)line(top,y,y,6);
+  for(let y=seam+1;y<=12;y++)line(frame.digits,y,y,7);
+
   if(phase===5&&frame.from){
-   b.rect(x+1,9,w-2,1,2);
-   line(frame.from,9,13,4);
+   // Lift the whole old lower leaf. The lit leading edge is continuous across both figures.
+   b.rect(x+1,9,width-2,2,9);
+   b.rect(x+1,10,width-2,1,10);
+   line(frame.from,9,10,11);
   }else if(phase===6){
-   const keep=4;
-   b.rect(x+1,split-keep,w-2,keep,1);
-   for(let y=0;y<keep;y++)line(frame.digits,split-keep+y,1+Math.floor(y*7/keep),3);
+   // The new upper leaf opens above the same stationary hinge.
+   const height=4;
+   b.rect(x+1,seam-height,width-2,height,9);
+   b.rect(x+1,seam-height,width-2,1,10);
+   for(let y=1;y<height;y++)line(frame.digits,seam-height+y,2+Math.floor(y*6/height),11);
   }
-  b.rect(x,split,w,1,7);b.rect(x,split,1,1,8);b.rect(end,split,1,1,8);
  };
- pair(4,0);pair(37,3);
- if(period){b.text(period[0],69,2,4);b.text("M",69,9,4);}
+ pair(4,0);pair(38,3);
+ if(period){b.text(period[0],69,2,7);b.text("M",69,9,7);}
  return b;
 }
