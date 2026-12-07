@@ -1,7 +1,7 @@
 import type {DateFormat,Language,Preferences} from "./preferences.ts";
-export const pad=(v:number)=>String(v).padStart(2,"0");
-export type TimeSample={epoch:number;offset:number};
-export type Local={year:number;month:number;day:number;weekday:number;hour:number;minute:number;second:number};
+const pad=(v:number)=>String(v).padStart(2,"0");
+type TimeSample={epoch:number;offset:number};
+type Local={year:number;month:number;day:number;weekday:number;hour:number;minute:number;second:number};
 export function parseTimestamp(x:unknown):TimeSample|null{
  if(typeof x!=="string")return null;
  const m=/^(20\d\d)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(Z|[+-]\d\d(?::?\d\d)?)$/.exec(x);
@@ -50,15 +50,15 @@ export function dateText(d:Local,format:DateFormat):string{
  return format.replace(/YYYY|YY|DD|MM/g,t=>t==="YYYY"?String(d.year):t==="YY"?pad(d.year%100):t==="DD"?pad(d.day):pad(d.month));
 }
 // Compact, deliberately ASCII labels for the native pixel font.
-const names:Record<Language,{days:string[];months:string[]}>={
- en:{days:["SUN","MON","TUE","WED","THU","FRI","SAT"],months:["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]},
- de:{days:["SO","MO","DI","MI","DO","FR","SA"],months:["JAN","FEB","MAER","APR","MAI","JUN","JUL","AUG","SEP","OKT","NOV","DEZ"]},
- tr:{days:["PAZ","PZT","SAL","CAR","PER","CUM","CMT"],months:["OCA","SUB","MAR","NIS","MAY","HAZ","TEM","AGU","EYL","EKI","KAS","ARA"]},
- fr:{days:["DIM","LUN","MAR","MER","JEU","VEN","SAM"],months:["JAN","FEV","MAR","AVR","MAI","JUN","JUL","AOU","SEP","OCT","NOV","DEC"]},
- es:{days:["DOM","LUN","MAR","MIE","JUE","VIE","SAB"],months:["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"]},
- it:{days:["DOM","LUN","MAR","MER","GIO","VEN","SAB"],months:["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"]}
+const weekdays:Record<Language,readonly string[]>={
+ en:["SUN","MON","TUE","WED","THU","FRI","SAT"],
+ de:["SO","MO","DI","MI","DO","FR","SA"],
+ tr:["PAZ","PZT","SAL","CAR","PER","CUM","CMT"],
+ fr:["DIM","LUN","MAR","MER","JEU","VEN","SAM"],
+ es:["DOM","LUN","MAR","MIE","JUE","VIE","SAB"],
+ it:["DOM","LUN","MAR","MER","GIO","VEN","SAB"],
 };
-export function dayMonth(d:Local,lang:Language):string{return names[lang].days[d.weekday]+" "+pad(d.day)+" "+names[lang].months[d.month-1];}
+export function weekdayText(d:Local,lang:Language):string{return weekdays[lang][d.weekday];}
 export function durationText(ms:number,remaining=false,forceHours=false):string{
  const n=Math.max(0,Math.min(359999,remaining?Math.ceil(ms/1000):Math.floor(ms/1000)));
  const mm=pad(Math.floor(n/60)%60),ss=pad(n%60);

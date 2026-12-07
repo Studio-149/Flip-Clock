@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import {render} from "../src/display.ts";
 import {faceNames,faceThemes} from "../src/preferences.ts";
 
-const frame=digits=>({digits,phases:[],moving:false});
-const base={mode:"Clock",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+const frame=digits=>({digits,phases:[]});
+const base={mode:"Clock",period:"",date:"",weekday:"",frontDate:false,status:"",detail:"",footer:"",other:""};
 const make=(patch,digits)=>render({...base,...patch,value:frame(digits)});
 const at=(scene,id)=>scene.find(e=>e.id===id);
 const rows=scene=>at(scene,"front").data.split("\n").slice(-16);
 
 test("the densest Ivory clock has bright AM/PM markers, with seconds and full date intact",()=>{
- const option={theme:"ivory",frontDate:true,frontSeconds:true,date:"12/06/2026",day:"SUN 06 DEC"};
+ const option={theme:"ivory",frontDate:true,frontSeconds:true,date:"12/06/2026",weekday:"SUN"};
  const am=make({...option,period:"AM"},"12:59:58"),pm=make({...option,period:"PM"},"12:59:58");
  const part=(scene,x,w)=>rows(scene).map(r=>r.slice(x,x+w));
  assert.notDeepEqual(part(am,48,3),part(pm,48,3));
@@ -49,7 +49,7 @@ test("Pause First warns in the badge, keeps duration intact, and is explicit on 
   assert.equal(at(selection,"rear-mode").text,faceNames[theme]);
   assert.equal(at(selection,"rear-detail").text.trim(),"");
  }
- const zero=make({mode:"Timer",theme:"ivory",editor:"SET SECONDS",field:2,day:"SET A NONZERO TIME",detail:"SET SECONDS"},"00:00:00");
+ const zero=make({mode:"Timer",theme:"ivory",editor:"SET SECONDS",field:2,detail:"SET A NONZERO TIME"},"00:00:00");
  assert.equal(at(zero,"rear-detail").text,"SET A NONZERO TIME");
 });
 

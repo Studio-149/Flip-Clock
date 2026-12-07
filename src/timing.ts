@@ -1,7 +1,7 @@
 export const MAX_MS=359999000;
 export const presets=[60,300,600,900,1500,1800,3600];
-export type RunState="ready"|"running"|"paused"|"done";
-export type Session={state:RunState;value:number;anchor:number};
+type RunState="ready"|"running"|"paused"|"done";
+type Session={state:RunState;value:number;anchor:number};
 export type Timings={timer:Session;watch:Session;duration:number};
 export function fresh():Timings{return {timer:{state:"ready",value:1500000,anchor:0},watch:{state:"ready",value:0,anchor:0},duration:1500000};}
 const bound=(n:number)=>Math.max(0,Math.min(MAX_MS,n));
@@ -32,7 +32,7 @@ export function tick(t:Timings,now:number):{timerDone:boolean;watchDone:boolean}
  if(watchDone)t.watch={state:"done",value:MAX_MS,anchor:now};
  return {timerDone,watchDone};
 }
-export type Snapshot={version:1;epoch:number;duration:number;timer:{state:RunState;value:number};watch:{state:RunState;value:number}};
+type Snapshot={version:1;epoch:number;duration:number;timer:{state:RunState;value:number};watch:{state:RunState;value:number}};
 export function snapshot(t:Timings,now:number,epoch:number):Snapshot{
  return {version:1,epoch,duration:t.duration,timer:{state:t.timer.state,value:valueAt(t.timer,now,true)},watch:{state:t.watch.state,value:valueAt(t.watch,now,false)}};
 }

@@ -2,7 +2,7 @@ import {device} from "@shared/device";
 import manifest from "./appmeta/manifest.json";
 import {defaults,preferences,quietAt,faceThemes,faceNames} from "./preferences.ts";
 import type {Preferences,Theme} from "./preferences.ts";
-import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,dayMonth,durationText} from "./time.ts";
+import {ElapsedClock,WallClock,parseTimestamp,clockText,dateText,weekdayText,durationText} from "./time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,presets,adjustDurationPart} from "./timing.ts";
 import {ClockAudio} from "./audio.ts";
 import {Flipper} from "./flip.ts";
@@ -86,7 +86,7 @@ function main():void{
   // Clock cadence comes from the device's millisecond RTC, not HTTP receipt timing.
   // HTTP still supplies the local offset; duration restoration keeps its existing anchor.
   const d=current==="Clock"?(wall.clockLocal(Date.now())??wall.local(n)):wall.local(n);
-  let theme=themeOverride??p.theme,value="--:--",period="",date="",day="",status="",detail="",footer="",editor="",field:number|undefined,preset:Scene["preset"],feedback:string|undefined;
+  let theme=themeOverride??p.theme,value="--:--",period="",date="",weekday="",status="",detail="",footer="",editor="",field:number|undefined,preset:Scene["preset"],feedback:string|undefined;
   const timer=valueAt(timing.timer,n,true),watch=valueAt(timing.watch,n,false);
   const other=[timing.timer.state==="running"&&current!=="Timer"?"T RUN":"",timing.watch.state==="running"&&current!=="Stopwatch"?"S RUN":""].filter(Boolean).join(" ");
   let hasSeconds=true;
@@ -94,10 +94,10 @@ function main():void{
    hasSeconds=p.seconds;
    if(d){
     const t=clockText(d,p);value=t.value;period=t.period;
-    if(p.placement!=="off"){date=dateText(d,p.date);day=dayMonth(d,p.language);}
+    if(p.placement!=="off"){date=dateText(d,p.date);weekday=weekdayText(d,p.language);}
    }else value=p.seconds?"--:--:--":"--:--";
    status=wallReadOk?"":d?"TIME CHECK":"SYNC TIME";
-   detail=status||date;footer="TURN: MODE   OK: FACE";
+   footer="TURN: MODE   OK: FACE";
   }else if(current==="Timer"){
    value=durationText(timer,true,timing.duration>=3600000);status=timing.timer.state.toUpperCase();detail=status;footer=timing.timer.state==="running"?"START PAUSE":timing.timer.state==="paused"?"START RESUME / OK SET":"START / OK SET";
   }else{
@@ -109,12 +109,11 @@ function main():void{
   }else if(edit?.kind==="preset"&&doneUntil<=n){
    const sec=presets[edit.index];value=durationText(sec===undefined?timing.duration:sec*1000,true);
    preset=edit.index===presets.length?"custom":edit.index===presets.length+1?"last":"preset";
-   editor=preset==="custom"?"CUSTOM":preset==="last"?"LAST TIMER":"PRESET";
    detail=preset==="custom"?"CUSTOM DURATION":preset==="last"?"LAST DURATION":"PRESET DURATION";footer="TURN / OK SELECT / BACK";
   }else if(edit?.kind==="custom"&&doneUntil<=n){
    value=edit.parts.map(x=>String(x).padStart(2,"0")).join(":");
-   editor=["SET HOURS","SET MINUTES","SET SECONDS","REVIEW TIMER"][edit.field];field=edit.field;
-   detail=editor;day=edit.field===3?"":noticeUntil>n&&notice==="NONZERO REQUIRED"?"SET A NONZERO TIME":"";
+   field=edit.field;
+   detail=field!==3&&noticeUntil>n&&notice==="NONZERO REQUIRED"?"SET A NONZERO TIME":["SET HOURS","SET MINUTES","SET SECONDS","REVIEW TIMER"][field];
    footer=edit.field===3?"OK SAVE / BACK EDIT":edit.field===0?"TURN / OK NEXT / BACK CANCEL":"TURN / OK NEXT / BACK PREV";
   }
   if(noticeUntil>n&&noticeMode===current&&!edit&&doneUntil<=n){
@@ -128,7 +127,7 @@ function main():void{
   // The flip model advances ordinary seconds without intermediate frames.
   const major=flip.update(value,key,style,p.speed,n);
   if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)audio.click();
-  return {mode:current,value:flip.frame(n),theme,period,date,day,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field,preset,feedback};
+  return {mode:current,value:flip.frame(n),theme,period,date,weekday,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field,preset,feedback};
  }
  function paint(){
   if(!running)return;

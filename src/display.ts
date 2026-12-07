@@ -5,8 +5,8 @@ import type {FlipFrame} from "./flip.ts";
 import {Bitmap,textWidth} from "./pixels.ts";
 import {instrumentFace,instrumentColors} from "./graphite.ts";
 export type Mode="Clock"|"Timer"|"Stopwatch";
-export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;day:string;frontSeconds?:boolean;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number;feedback?:string;preset?:"preset"|"custom"|"last"};
-export type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
+export type Scene={mode:Mode;value:FlipFrame;theme:Theme;period:string;date:string;weekday:string;frontSeconds?:boolean;frontDate:boolean;status:string;detail:string;footer:string;other:string;editor?:string;field?:number;feedback?:string;preset?:"preset"|"custom"|"last"};
+type Elements=Parameters<typeof device.DisplayDraw>[0]["elements"];
 function clockStatus(value:string,period:string,status:string,theme:Theme):Bitmap{
  const b=new Bitmap(72,16),ink=theme==="ivory"?14:7;
  const center=(text:string,y:number)=>b.text(text,Math.floor((72-textWidth(text))/2),y,ink);
@@ -16,7 +16,7 @@ function clockStatus(value:string,period:string,status:string,theme:Theme):Bitma
 }
 export function render(s:Scene):Elements{
  const clock=s.mode==="Clock";
- const front=s.mode==="Clock"&&s.status?clockStatus(s.value.digits,s.period,s.status,s.theme):
+ const front=clock&&s.status?clockStatus(s.value.digits,s.period,s.status,s.theme):
   s.mode==="Clock"?instrumentFace(s.value,s.period,s.theme,!!s.frontSeconds,s.frontDate?s.date:""):
   instrumentFace(s.value,"",s.theme,false,"",{mode:s.mode,state:s.status,field:s.field,preset:s.preset,feedback:s.feedback??s.detail});
  const greyColor="#B8B8B8FF";
@@ -43,9 +43,8 @@ export function render(s:Scene):Elements{
   if(visible)x+=w+2;
  }
  const sideCenter=x+15;
- const weekday=s.day.split(" ")[0];
- const status=clock?(picker?"":s.status||((s.detail||s.date)+(weekday?"  "+weekday:"")).trim()):
-  s.feedback||s.day||s.detail||s.status;
+ const status=clock?(picker?"":s.status||(s.date+(s.weekday?"  "+s.weekday:"")).trim()):
+  s.feedback||s.detail||s.status;
  const action=s.footer.replace("TURN / OK NEXT / BACK CANCEL","TURN / OK NEXT / BACK OUT");
  elements.push(
   lineAt("rear-mode",picker?faceNames[s.theme]:s.mode.toUpperCase(),2,"top_left",3,"bold",headerWhite),

@@ -42,7 +42,7 @@ The following notes preserve the original proposals and intermediate playtests. 
 
 ### Proposed defaults and details for first implementation
 
-These are practical choices made during design, not additional user approvals: 24-hour default, Clock date placement Off/Rear/Both (Rear default), DD.MM.YYYY default with numeric variants, English default and compact EN/DE/TR/FR/ES/IT labels; locale for day/month text independent of order. Use the Bar's own timezone. Keep native menus English for first release unless broader localization is selected; do not imply translated entire app.
+These are practical choices made during design, not additional user approvals: 24-hour default, Clock date placement Off/Rear/Both (Rear default), DD.MM.YYYY default with numeric variants, English default and compact EN/DE/TR/FR/ES/IT labels; rear weekday language independent of numeric date order. Use the Bar's own timezone. Keep native menus English for first release unless broader localization is selected; do not imply translated entire app.
 
 Classic theme and changed-digit style, normal animation speed; sound, per-second clicks and completion audio off. Quiet hours proposed 22:00–07:00, crossing midnight; test equal start/end semantics (proposed full-day mute). Timer presets 1, 5, 10, 15, 25, 30, 60 min, last selected duration remembered; duration ceiling provisionally 99:59:59. Timers may be restored from a validated timestamp/state snapshot; report completion on reopening, do not claim alarms run while closed. Stopwatch runs from an elapsed/time-anchor snapshot. Define and test handling of invalid or moved device time. Completion while open interrupts the current mode briefly with a non-destructive alert; optional sound only outside quiet hours.
 

@@ -10,7 +10,7 @@ import {render} from "../src/display.ts";
 import {rearGlyph} from "../src/graphite.ts";
 import {Flipper} from "../src/flip.ts";
 import {preferences} from "../src/preferences.ts";
-import {parseTimestamp,localTime,clockText,dateText,dayMonth,durationText} from "../src/time.ts";
+import {parseTimestamp,localTime,clockText,dateText,weekdayText,durationText} from "../src/time.ts";
 const emu=process.env.BUSY_EMULATOR_DIR;
 assert.ok(emu,"Set BUSY_EMULATOR_DIR to an official emulator checkout");
 const {startServer}=await import(pathToFileURL(join(emu,"packages/server/server.mjs")));
@@ -22,9 +22,9 @@ await mkdir(out,{recursive:true});
 const data=await mkdtemp(join(tmpdir(),"flip-clock-native-")),checks=[];
 let s;
 const check=(condition,label)=>{assert.ok(condition,label);checks.push(label);console.log("PASS",label);};
-const base={mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+const base={mode:"Clock",theme:"graphite",period:"",date:"",weekday:"",frontDate:false,status:"",detail:"",footer:"",other:""};
 function front(scene,value){
- const e=render({...base,...scene,value:typeof value==="string"?{digits:value,phases:[],moving:false}:value}).find(x=>x.id==="front");
+ const e=render({...base,...scene,value:typeof value==="string"?{digits:value,phases:[]}:value}).find(x=>x.id==="front");
  const lines=e.data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
  for(const row of lines.slice(2,2+n)){
   const [ch,,hex]=row.split(" ");
@@ -61,7 +61,7 @@ try{
   for(let dt=-3000;dt<=3000;dt+=1000){
    const d=localTime(sample.epoch+dt,sample.offset),t=clockText(d,p);
    const date=p.placement==="off"?"":dateText(d,p.date);
-   if(img.equals(front({theme:p.theme,period:t.period,date,day:dayMonth(d,p.language),frontSeconds:p.seconds&&p.secondsPlacement==="both",frontDate:p.placement==="both"},t.value)))return true;
+   if(img.equals(front({theme:p.theme,period:t.period,date,weekday:weekdayText(d,p.language),frontSeconds:p.seconds&&p.secondsPlacement==="both",frontDate:p.placement==="both"},t.value)))return true;
   }
   return false;
  }
@@ -70,7 +70,7 @@ try{
  };
  const rearTimingMatches=async(mode,status,value)=>{
   const raw=await screen(1),threshold=raw.every(x=>x<=15)?8:135,lit=i=>raw.length===6400?((raw[i>>1]>>(i&1?4:0))&15)>8:raw[i]>threshold;
-  const target=new Set(),tiles=render({...base,mode,status,theme:p.theme,value:{digits:value,phases:[],moving:false}}).filter(e=>e.id.startsWith("rear-glyph-"));
+  const target=new Set(),tiles=render({...base,mode,status,theme:p.theme,value:{digits:value,phases:[]}}).filter(e=>e.id.startsWith("rear-glyph-"));
   if(!tiles.length)return false;
   for(let i=0;i<tiles.length;i++){
    const tile=tiles[i],c=value[i]??" ";

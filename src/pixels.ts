@@ -14,7 +14,6 @@ const compactDigits:Record<string,string[]> = {
  ".":["000","000","000","010"], "-":["000","000","111","000"],
  "/":["001","001","010","100"], " ":["000","000","000","000"],
 };
-export type Palette=string[];
 const symbols="0123456789ABCDEF";
 export class Bitmap{
  width:number;height:number;private data:Uint8Array;
@@ -34,7 +33,7 @@ export class Bitmap{
    for(let yy=0;yy<4;yy++)for(let xx=0;xx<3;xx++)if(rows[yy][xx]==="1")this.rect(x+n*4+xx,y+yy,1,1,ink);
   }
  }
- xpm(palette:Palette):string{
+ xpm(palette:readonly string[]):string{
   const rows:string[]=[];
   for(let y=0;y<this.height;y++){let s="";for(let x=0;x<this.width;x++)s+=symbols[this.data[y*this.width+x]];rows.push(s);}
   return ["! XPM2",this.width+" "+this.height+" "+palette.length+" 1",...palette.map((c,i)=>symbols[i]+" c "+c),...rows].join("\n");

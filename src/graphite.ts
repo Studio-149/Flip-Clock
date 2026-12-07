@@ -19,7 +19,7 @@ const type:Record<string,string[]>={
 };
 // Cabinet, bearing, upper leaf, lower leaf, top edge, lower lip,
 // printed top, printed bottom, seam, moving face, its edge and its shaded ink.
-export const graphiteColors=[
+const graphiteColors=[
  "#050708","#514A3C","#373B39","#292D2C","#51554D","#1A1D1D",
  "#F1E5C8","#DDD0B3","#101312","#5C5B4D","#939079","#DCCA9F"
 ];
@@ -32,9 +32,9 @@ export const instrumentColors:Record<Theme,string[]> = {
         "#EBE5CD","#C9D2C0","#0D1718","#3A5654","#7C9B89","#DCE1C6"]
 };
 const seam=8;
-export type DurationFace={mode:"Timer"|"Stopwatch";state:string;field?:number;preset?:"preset"|"custom"|"last";feedback?:string};
-// Reuse the same original tabular face on the rear. Cached opaque tiles send only
-// the changed glyph(s) on a tick, instead of a 140 × 30 bitmap per redraw.
+type DurationFace={mode:"Timer"|"Stopwatch";state:string;field?:number;preset?:"preset"|"custom"|"last";feedback?:string};
+// Shared by the build-time PNG generator and native pixel checks.
+// The running app uses the generated rear PNGs, not these XPMs.
 const rearGlyphs:Record<string,string>={};
 export function rearGlyph(c:string,size:number):string{
  const key=c+size,cached=rearGlyphs[key];if(cached)return cached;

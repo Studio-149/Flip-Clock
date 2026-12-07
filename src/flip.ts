@@ -1,5 +1,5 @@
 import type {Style,Speed} from "./preferences.ts";
-export type FlipFrame={digits:string;phases:number[];moving:boolean;from?:string};
+export type FlipFrame={digits:string;phases:number[];from?:string};
 export class Flipper{
  private previous="";
  private target="";
@@ -31,7 +31,7 @@ export class Flipper{
  }
  frame(now:number):FlipFrame{
   const q=this.span?Math.max(0,Math.min(1,(now-this.begin)/this.span)):1;
-  if(q>=1)return {digits:this.target,phases:Array.from(this.target,()=>0),moving:false};
-  return {digits:this.target,from:this.previous,phases:this.mask.map(change=>change?(q<0.44?5:6):0),moving:true};
+  if(q>=1)return {digits:this.target,phases:Array.from(this.target,()=>0)};
+  return {digits:this.target,from:this.previous,phases:this.mask.map(change=>change?(q<0.44?5:6):0)};
  }
 }
