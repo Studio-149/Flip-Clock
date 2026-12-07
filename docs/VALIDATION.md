@@ -1,19 +1,20 @@
 # Flip Clock validation
 
-The first product implementation is checked in. CI checks the clean build, original assets, grouped schema and focused pure clock/timing/render models. The separate official emulator workflow exercises actual device time, native controls, timer and stopwatch independence, persisted state and grouped settings. See workflow results; no product checks are marked passed until observed. Physical hardware and user control approval remain separate.
+## 1.0.0 release sign-off
 
-## Before release
+The runtime and native assets were audited at [94f516c](https://github.com/Studio-149/Flip-Clock/commit/94f516cd3644197e19e5fdd189204c492af8c38c). The follow-up scope reconciliation is documentation only.
 
-- [ ] Verify device clock and timezone behavior, timestamp parser, DST, manual/NTP correction and correct date rollover/leap day. 12h AM/PM noon/midnight; all numeric date formats and six proposed day/month languages. Clock seconds optional; date placement Off/Rear/Both; no duration-mode date.
-- [ ] Timer presets + custom HH:MM:SS, valid nonzero duration, adaptive layout at one hour, run/pause/resume/reset/re-arm, exact zero and one completion. Stopwatch start/pause/reset, limit and independent running state. Mode switching does not affect either. Launch always Clock; validated persistence and corrupted data recovery; no background alarm claim.
-- [ ] Each theme and animation style including Off; each speed; stable digit layout, slow/missed frame handling, skipped stale rolls, correct value after animation, seconds and rapid consecutive boundaries. Inspect native front/rear pixel captures; do not treat concept images as evidence.
-- [ ] Physical controls: wheel one step, fast turn, stop/reverse; timer editor selection/cancel and reset safeguards, Start/Pause selected mode, Stopwatch reset only when paused/stopped, theme picker and Back behavior. Confirm with user; revise mapping if needed.
-- [ ] Optional audio off by default, quiet hours cross midnight, per-second option, single completion sound/alert while another mode is active, silent mode, no queued sounds, no system volume mutation. Measure real device feel.
-- [ ] Native settings grouped, correct defaults, actual changes apply, no accidental settings reset or app-owned snapshot loss. Use one listener, bounded storage, one draw in flight and clean exit.
-- [ ] Rebuild from clean lock, focused model tests, stock emulator checks, sustained hardware run and user playtest. Original native icons, native synthetic/controlled screenshots, package limits, bundled licenses and current catalog preflight. Record version/SHA and exact results; no submission without authorization.
+| Gate | Recorded evidence |
+| --- | --- |
+| Clean lockfile build | Typecheck and 49 focused tests passed. Rebuild matched every packaged file, including the native assets and notices. [Hosted CI](https://github.com/Studio-149/Flip-Clock/actions/runs/47714998396). |
+| Stock emulator | 85 checks passed and reran locally on 1.5.1/API 27.16.0. Coverage includes mode controls, timing restoration, date formats, first/last transitions, sound and exit. [Hosted native run](https://github.com/Studio-149/Flip-Clock/actions/runs/47714998385). |
+| Timing model | 10,000 independent state round trips; leap day, DST response offsets and 99:59:59 boundary exercised. Not a calibrated timekeeping guarantee. |
+| Physical Bar | 1.0.0 installed without losing state. 38 consecutive Clock seconds without skips on fresh read-only sample. One-minute countdown and owner-confirmed audible Bahnhof cue. No firmware or system setting change. |
+| Catalog prep | All 11 store PNGs matched the fresh emulator run byte-for-byte. Manifest, license, normalized package, original icons and compatibility passed local checks. No filing or publication. |
 
-The prior concept photographs are illustrations only. Launcher icon PNGs are exact native dimensions; visual acceptance on hardware is still pending.
+The old development results below are chronological, not open release gates. Physical audio was confirmed by listening, not calibrated; simulated DST does not imply a live physical clock adjustment was tested. The release intentionally keeps ordinary seconds static and defers Mechanical Roll. See [scope](DECISIONS.md).
 
+## Verification history
 
 ## Observed verification, 6 December 2026
 

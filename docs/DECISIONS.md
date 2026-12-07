@@ -1,8 +1,25 @@
-# Product decisions — 6 December 2026
+# Flip Clock product decisions
 
-This is the canonical decision record from Berkay's Studio 149 design discussion. The earlier Minute Board name and event-countdown concept are superseded. No product implementation or contest submission is authorized by this preparation alone.
+## Approved 1.0.0 scope
 
-## Confirmed decisions
+| Topic | What ships |
+| --- | --- |
+| Identity | Flip Clock, Studio 149, MIT. BUSY Catalog category: Clocks. |
+| Faces | Graphite Twin (default), Ivory Counter, and Night Station. The chosen face applies to Clock, Timer, and Stopwatch. |
+| Card motion | Changed cards, Full board, and Off in Setup; Slow, Normal, and Fast. Minute/hour transitions can flip upward. Ordinary seconds settle directly in all three modes. |
+| Mechanical Roll | Deferred from 1.0.0 after the physical playtest. It is not selectable in Setup and is not a Catalog promise. |
+| Clock details | Local device time, 12/24-hour, optional seconds/date, and six rear weekday languages. A full front date wraps across two lines. |
+| Duration layout | Timers set below an hour use MM:SS. Timers set for at least an hour keep HH:MM:SS through zero so the face does not resize mid-run. Stopwatch expands when elapsed time reaches an hour. |
+| Controls and persistence | Start/Pause operates the selected timing mode. Wheel turns switch modes. OK opens the face or timer picker, or resets a stopped stopwatch. The app always opens on Clock and restores independent timing state. |
+| Sound and privacy | Original optional clicks and Bahnhof chime, with local quiet hours. No background alarm. No account, telemetry, or external network requests. |
+
+Confirmed after the submission review on 7 December 2026. The post-audit changes document the device-tested build rather than changing the binary. See [validation](VALIDATION.md) and [Catalog preparation](catalog/README.md).
+
+## Development history
+
+The following notes preserve the original proposals and intermediate playtests. Where they differ, the approved 1.0.0 scope above supersedes them.
+
+### Original scope before playtesting
 
 | Topic | Decision |
 | --- | --- |
@@ -23,7 +40,7 @@ This is the canonical decision record from Berkay's Studio 149 design discussion
 | Data | Fully offline; no calendar/event source, credentials, companion or external backend |
 | Controls | Must be tested physically before final mapping is locked |
 
-## Proposed defaults and details for first implementation
+### Proposed defaults and details for first implementation
 
 These are practical choices made during design, not additional user approvals: 24-hour default, Clock date placement Off/Rear/Both (Rear default), DD.MM.YYYY default with numeric variants, English default and compact EN/DE/TR/FR/ES/IT labels; locale for day/month text independent of order. Use the Bar's own timezone. Keep native menus English for first release unless broader localization is selected; do not imply translated entire app.
 

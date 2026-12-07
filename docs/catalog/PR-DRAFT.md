@@ -6,4 +6,4 @@ Flip Clock is a mechanical-style desk clock with two paired leaves, three faces,
 
 ## AI use
 
-AI helped design and write the application, the original pixel numerals and icons, sound cues, tests, and documentation under Studio 149's direction. The screenshot files are native emulator captures, not generated marketing images.
+**Fully AI-generated** under Studio 149’s design direction, with testing on a physical BUSY Bar. The generated app implements local time, independent Timer and Stopwatch modes, original pixel artwork and sound, and its own validation suite. The screenshot files are native emulator captures, not generated marketing images.
