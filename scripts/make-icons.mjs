@@ -20,7 +20,6 @@ function pixels(rows,colors){if(rows.some(r=>r.length!==rows.length))throw Error
 function makeAssets(){
  // Stacked 01 / 49 is deliberate: four legible horizontal digits cannot fit the 8x8 launcher.
  const frontRows=["IIIDDIDT","IDI DIIDT".replace(" ",""),"IIIDDIDT","TTTADTTT","IDIDIIIT","IIIDIIIT","DDIDDDIT","TTTTTTTT"];
- const rearRows=["TIIIDD D DIT".replaceAll(" ","")]; // The larger icon uses original 3x5 numerals.
  const glyph={"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"4":["101","101","111","001","001"],"9":["111","101","111","001","111"]};
  const pair=(a,b)=>glyph[a].map((r,y)=>"T"+r.replaceAll("1","I").replaceAll("0","D")+"DDD"+glyph[b][y].replaceAll("1","I").replaceAll("0","D")+"T");
  rearRows.splice(0,1,...pair("0","1"),"TTTTTATTTTT",...pair("4","9"));

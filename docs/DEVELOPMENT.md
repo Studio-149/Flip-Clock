@@ -35,8 +35,6 @@ For the exact successful native source and report see [VALIDATION.md](VALIDATION
 The rear reading introduced in 0.1.12 uses small, opaque, pre-rendered PNG digits. Run `node scripts/make-rear-digits.mjs` to recreate them from the original numbered glyphs if the artwork changes. The device retains numbered elements; send an updated asset path only when its digit or position changes. The normal clock-second tick still updates a separate native text label. Do not send a new rear bitmap for the whole reading or eight inline glyph buffers: an inline XPM candidate exhausted the default 128 KiB heap during the custom-duration flow. Asset paths keep the full-height design without increasing that reservation.
 
 
-### Reachability review for 1.0.0
+### First-release cleanup
 
-- Strict unused-local and unused-parameter checks pass for TypeScript. Mechanical Roll still exists in the flip model and tests but cannot be selected through the shipped Setup parser. It is a deferred experiment, not an available feature.
-- The legacy theme-name mapping still translates stored values to the three current faces, so do not remove it as dead code. Older non-instrument rendering paths are retained for direct renderer fixtures and are not selectable through normal Setup.
-- The rear glyph source and the deterministic PNG and PCM generators are build and test support, even though the Bar consumes only their outputs. Defer stripping any compatibility or fixture paths to a separately tested code change.
+1.0.0 ships only Graphite Twin, Ivory Counter, and Night Station. The old individual-card renderer, dormant Mechanical Roll path, and pre-release theme aliases have been removed. Unknown setup values take the normal defaults. The single renderer retains explicit startup/time-check states rather than a legacy face. The original rear-glyph and sound generators remain to reproduce native assets.

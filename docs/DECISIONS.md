@@ -7,13 +7,13 @@
 | Identity | Flip Clock, Studio 149, MIT. BUSY Catalog category: Clocks. |
 | Faces | Graphite Twin (default), Ivory Counter, and Night Station. The chosen face applies to Clock, Timer, and Stopwatch. |
 | Card motion | Changed cards, Full board, and Off in Setup; Slow, Normal, and Fast. Minute/hour transitions can flip upward. Ordinary seconds settle directly in all three modes. |
-| Mechanical Roll | Deferred from 1.0.0 after the physical playtest. It is not selectable in Setup and is not a Catalog promise. |
+| Mechanical Roll | Deferred from 1.0.0 after the physical playtest. The prototype was removed before the first public build; it is not a Catalog promise. |
 | Clock details | Local device time, 12/24-hour, optional seconds/date, and six rear weekday languages. A full front date wraps across two lines. |
 | Duration layout | Timers set below an hour use MM:SS. Timers set for at least an hour keep HH:MM:SS through zero so the face does not resize mid-run. Stopwatch expands when elapsed time reaches an hour. |
 | Controls and persistence | Start/Pause operates the selected timing mode. Wheel turns switch modes. OK opens the face or timer picker, or resets a stopped stopwatch. The app always opens on Clock and restores independent timing state. |
 | Sound and privacy | Original optional clicks and Bahnhof chime, with local quiet hours. No background alarm. No account, telemetry, or external network requests. |
 
-Confirmed after the submission review on 7 December 2026. The post-audit changes document the device-tested build rather than changing the binary. See [validation](VALIDATION.md) and [Catalog preparation](catalog/README.md).
+Confirmed after the submission review on 7 December 2026. First-release cleanup removes unused prototypes without changing the shipped modes, artwork or accepted scope. See [validation](VALIDATION.md) and [Catalog preparation](catalog/README.md).
 
 ## Development history
 

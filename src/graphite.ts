@@ -1,5 +1,5 @@
 import {Bitmap} from "./pixels.ts";
-import type {InstrumentTheme} from "./preferences.ts";
+import type {Theme} from "./preferences.ts";
 import {frontDateRows} from "./time.ts";
 import type {FlipFrame} from "./flip.ts";
 
@@ -23,7 +23,7 @@ export const graphiteColors=[
  "#050708","#514A3C","#373B39","#292D2C","#51554D","#1A1D1D",
  "#F1E5C8","#DDD0B3","#101312","#5C5B4D","#939079","#DCCA9F"
 ];
-export const instrumentColors:Record<InstrumentTheme,string[]> = {
+export const instrumentColors:Record<Theme,string[]> = {
  graphite:graphiteColors,
  ivory:["#090A09","#7F7059","#B8AA90","#A19175","#CEC2AC","#70634E",
         "#24241F","#272620","#625743","#CDC1A7","#E8DABB","#2E2B23",
@@ -51,7 +51,7 @@ export function rearGlyph(c:string,size:number):string{
  }else if(c==="-")b.rect(4,13,11,2,1);
  const xpm=b.xpm(["#000000","#F1F1F1"]);rearGlyphs[key]=xpm;return xpm;
 }
-export function instrumentFace(frame:FlipFrame,period:string,theme:InstrumentTheme,showSeconds:boolean,date:string,duration?:DurationFace):Bitmap{
+export function instrumentFace(frame:FlipFrame,period:string,theme:Theme,showSeconds:boolean,date:string,duration?:DurationFace):Bitmap{
  const b=new Bitmap(72,16);
  const seconds=showSeconds?(frame.digits.split(":")[2]??""):"";
  const rows=frontDateRows(date),compact=!!(seconds||rows);

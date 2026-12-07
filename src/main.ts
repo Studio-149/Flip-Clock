@@ -125,9 +125,8 @@ function main():void{
   const style=edit||drawMs>(current==="Clock"?520:380)?"off":p.style;
   const key=current+"|"+theme+"|"+style+"|"+p.speed+"|"+(hasSeconds?"seconds":"minutes")+"|"+(edit?.kind??"")+"|"+value.length+"|"+(doneUntil>n?"done":"normal");
   const changed=flip.identity===key&&flip.targetValue!==""&&flip.targetValue!==value;
-  // Showing each new second outranks decorative intermediate frames.
-  const secondOnly=hasSeconds&&flip.targetValue!==""&&flip.targetValue.slice(0,-2)===value.slice(0,-2);
-  const major=flip.update(value,key,secondOnly?"off":style,p.speed,n,!edit);
+  // The flip model advances ordinary seconds without intermediate frames.
+  const major=flip.update(value,key,style,p.speed,n);
   if(!edit&&changed&&p.clicks&&((major&&style!=="off")||(!major&&p.secondClicks))&&doneUntil<=n)audio.click();
   return {mode:current,value:flip.frame(n),theme,period,date,day,frontSeconds:current==="Clock"&&p.seconds&&p.secondsPlacement==="both",frontDate:current==="Clock"&&p.placement==="both",status,detail,footer,other,editor,field,preset,feedback};
  }

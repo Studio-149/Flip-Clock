@@ -2,17 +2,16 @@
 
 ## 1.0.0 release sign-off
 
-The runtime and native assets were audited at [94f516c](https://github.com/Studio-149/Flip-Clock/commit/94f516cd3644197e19e5fdd189204c492af8c38c). The follow-up scope reconciliation is documentation only.
+The first-release cleanup removes obsolete rendering modes and pre-release aliases. Version remains 1.0.0. The clean test archive has SHA-256 `4506e0a6a2f34be5ff7bd13353ee9862573b2527b9b5a71157e8e6b7d8cf78dd`.
 
 | Gate | Recorded evidence |
 | --- | --- |
-| Clean lockfile build | Typecheck and 49 focused tests passed. Rebuild matched every packaged file, including the native assets and notices. [Hosted CI](https://github.com/Studio-149/Flip-Clock/actions/runs/47714998396). |
-| Stock emulator | 85 checks passed and reran locally on 1.5.1/API 27.16.0. Coverage includes mode controls, timing restoration, date formats, first/last transitions, sound and exit. [Hosted native run](https://github.com/Studio-149/Flip-Clock/actions/runs/47714998385). |
-| Timing model | 10,000 independent state round trips; leap day, DST response offsets and 99:59:59 boundary exercised. Not a calibrated timekeeping guarantee. |
-| Physical Bar | 1.0.0 installed without losing state. 38 consecutive Clock seconds without skips on fresh read-only sample. One-minute countdown and owner-confirmed audible Bahnhof cue. No firmware or system setting change. |
-| Catalog prep | All 11 store PNGs matched the fresh emulator run byte-for-byte. Manifest, license, normalized package, original icons and compatibility passed local checks. No filing or publication. |
+| Clean lockfile build | Strict TypeScript checks and 49 focused tests passed. No dependencies or settings schema changed. |
+| Stock emulator | 85 native checks passed on 1.5.1/API 27.16.0. Includes timing, controls, sound, state restoration, and actual display frames. |
+| Regression comparison | 6,804 settled and moving frames/element lists matched the previously audited 1.0.0 build across shipped faces, modes and speeds. The startup/time-check label now uses the common renderer. |
+| Catalog media | All 11 store PNGs matched fresh native captures byte-for-byte. The original icons and other media were retained. |
 
-The old development results below are chronological, not open release gates. Physical audio was confirmed by listening, not calibrated; simulated DST does not imply a live physical clock adjustment was tested. The release intentionally keeps ordinary seconds static and defers Mechanical Roll. See [scope](DECISIONS.md).
+Prior physical playtests and the owner's confirmation of the original Bahnhof chime are recorded below. A wall-clock correction can affect elapsed durations; Flip Clock does not promise calibrated timekeeping or a background alarm. See [approved scope](DECISIONS.md). No Catalog filing or publication.
 
 ## Verification history
 

@@ -4,7 +4,7 @@ import {defaults,preferences,quietAt,dateFormats,faceThemes} from "../src/prefer
 import {parseTimestamp,localTime,clockText,dateText,frontDateRows,dayMonth,durationText,ElapsedClock,WallClock} from "../src/time.ts";
 import {fresh,valueAt,toggle,setDuration,resetWatch,tick,snapshot,restore,MAX_MS,adjustDurationPart} from "../src/timing.ts";
 import {Flipper} from "../src/flip.ts";
-import {render,cardLayout} from "../src/display.ts";
+import {render} from "../src/display.ts";
 
 test("device ISO timestamp is parsed with an explicit UTC offset",()=>{
  const a=parseTimestamp("2026-12-06T01:49:38+01:00");
@@ -37,7 +37,7 @@ test("all numeric date formats and six localized label sets",()=>{
  assert.deepEqual(["en","de","tr","fr","es","it"].map(lang=>dayMonth(d,lang)),["SUN 06 DEC","SO 06 DEZ","PAZ 06 ARA","DIM 06 DEC","DOM 06 DIC","DOM 06 DIC"]);
 });
 test("native grouped settings, independent localization and fail-safe quiet hours",()=>{
- const p=preferences({appearance:{theme:"color"},clock:{time_format:"12h",show_seconds:false,date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"},animation:{style:"roll",speed:"fast"},sound:{clicks:true,quiet_start:"22:00:00",quiet_end:"07:00:00"}});
+ const p=preferences({appearance:{theme:"ivory"},clock:{time_format:"12h",show_seconds:false,date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"},animation:{style:"unsupported",speed:"fast"},sound:{clicks:true,quiet_start:"22:00:00",quiet_end:"07:00:00"}});
  assert.equal(p.theme,"ivory");assert.equal(p.style,"changed");assert.equal(p.date,"MM/DD/YY");assert.equal(p.language,"tr");
  assert.equal(p.seconds,false);assert.equal(p.hour12,true);assert.equal(p.placement,"both");
  assert.equal(quietAt(p,21*60),false);assert.equal(quietAt(p,22*60),true);assert.equal(quietAt(p,60),true);assert.equal(quietAt(p,7*60),false);
@@ -93,8 +93,8 @@ test("paused timer state stays paused across arbitrarily long closure",()=>{
  const r=restore(s,0,s.epoch+86400000);
  assert.equal(r.timings.timer.value,t.duration-3000);assert.equal(r.timings.timer.state,"paused");
 });
-test("changed-digit, full board, roll and off settle to latest value",()=>{
- for(const style of ["changed","board","roll","off"]){
+test("changed-digit, full board and off settle to latest value",()=>{
+ for(const style of ["changed","board","off"]){
   const f=new Flipper(),key="Clock|seconds";
   f.update("17:49:59",key,style,"normal",0);
   assert.equal(f.update("17:50:00",key,style,"normal",1000),true);
@@ -107,63 +107,55 @@ test("changed-digit, full board, roll and off settle to latest value",()=>{
   f.update("17:50:09",key,style,"normal",2200);assert.equal(f.frame(3000).digits,"17:50:09");
  }
 });
-test("six-digit clock with AM/PM and full date stays within exact native pixel budget",()=>{
- const base={mode:"Clock",value:{digits:"01:49:38",phases:[0,0,0,0,0,0,0,0],moving:false},theme:"classic",period:"AM",date:"12/06/2026",day:"SUN 06 DEC",frontDate:true,status:"",detail:"",footer:"TURN MODE",other:""};
- for(const theme of ["classic","station","color"]){
-  for(const period of ["","AM","PM"]){
-   const elements=render({...base,theme,period});
-   const bitmap=elements.find(x=>x.id==="front");
-   assert.equal(bitmap.type,"xpmbitmap");
-   const l=bitmap.data.split("\n"),[width,height,count]=l[1].split(" ").map(Number);
-   assert.deepEqual([width,height],[72,16]);assert.equal(l.length,2+count+16);assert.ok(l.slice(2+count).every(r=>r.length===72));
-   const rear=elements.find(x=>x.id==="rear-cards");
-   assert.equal(rear.type,"text");assert.equal(rear.display,"back");
-   assert.equal(rear.text,base.value.digits+(period?" "+period:""));
-   assert.ok(rear.x>=0&&rear.x+rear.text.length*11<148);
-   assert.ok(elements.filter(x=>x.display==="back").every(x=>x.type!=="xpmbitmap"));
-   const layout=cardLayout(base.value.digits,72,!!period);assert.ok(layout.start+layout.actual<=72);
-  }
+test("all shipped faces keep dense Clock and rear digits inside the native displays",()=>{
+ const base={mode:"Clock",value:{digits:"01:49:38",phases:[],moving:false},period:"AM",date:"12/06/2026",day:"SUN",frontDate:true,frontSeconds:true,status:"",detail:"",footer:"TURN MODE",other:""};
+ for(const theme of faceThemes){
+  const elements=render({...base,theme});
+  const bitmap=elements[0],lines=bitmap.data.split("\n"),[width,height,count]=lines[1].split(" ").map(Number);
+  assert.deepEqual([width,height],[72,16]);
+  assert.ok(lines.slice(2+count).every(row=>row.length===72));
+  const digits=elements.filter(x=>x.type==="image"&&!x.path.endsWith("rear-blank.png"));
+  assert.equal(digits.length,5);
+  assert.ok(digits.every(x=>x.display==="back"&&x.x>=0&&x.x+19<=148));
+  assert.equal(elements.find(x=>x.id==="rear-period").text,"AM");
+  assert.equal(elements.find(x=>x.id==="rear-seconds").text,"38");
  }
- const a=render({...base,mode:"Timer",period:"",date:"",day:"",frontDate:false,value:{digits:"25:00",phases:[],moving:false},status:"READY",detail:"TIMER READY"});
- assert.ok(a.every(x=>x.type!=="text"||!x.text.includes("2026")));
 });
 
-test("front mode captions disambiguate equal durations without the rear display",async()=>{
- const {frontLabel}=await import("../src/display.ts");
- const t={mode:"Timer",status:"RUNNING"};
- assert.equal(frontLabel(t),"TIMER RUN");
- assert.equal(frontLabel({...t,mode:"Stopwatch"}),"WATCH RUN");
- assert.equal(frontLabel({...t,status:"PAUSED"}),"TIMER PAUSED");
- assert.equal(frontLabel({...t,status:"DONE"}),"TIMER DONE");
- assert.equal(frontLabel({...t,detail:"PAUSE FIRST"}),"PAUSE FIRST");
- assert.equal(frontLabel({...t,editor:"SET SECONDS"}),"SET SECONDS");
- assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,date:"06.12.2026"}),"06.12.2026");
- assert.equal(frontLabel({...t,mode:"Clock",frontDate:true,status:"TIME CHECK",date:"06.12.2026"}),"TIME CHECK");
+test("clock sync and time check have distinct front frames and explicit rear labels",()=>{
+ const base={mode:"Clock",value:{digits:"--:--:--",phases:[],moving:false},theme:"graphite",period:"",date:"",day:"",frontDate:false,detail:"",footer:"PLEASE WAIT",other:""};
+ const syncing=render({...base,status:"SYNC TIME"});
+ const checking=render({...base,status:"TIME CHECK",value:{...base.value,digits:"01:49:38"}});
+ assert.notEqual(syncing[0].data,checking[0].data);
+ for(const [scene,label] of [[syncing,"SYNC TIME"],[checking,"TIME CHECK"]]){
+  assert.equal(scene[0].data.split("\n")[1].split(" ").slice(0,2).join(" "),"72 16");
+  assert.equal(scene.find(x=>x.id==="rear-detail").text,label);
+ }
 });
 
 test("clock minute and hour flap exposes the new bottom while seconds snap",()=>{
- const f=new Flipper(),key="Clock|classic|changed|normal|seconds";
- f.update("09:59:59",key,"changed","normal",0,true);
- assert.equal(f.update("10:00:00",key,"changed","normal",1000,true),true);
+ const f=new Flipper(),key="Clock|graphite|changed|normal|seconds";
+ f.update("09:59:59",key,"changed","normal",0);
+ assert.equal(f.update("10:00:00",key,"changed","normal",1000),true);
  const opened=f.frame(1080);
  assert.equal(opened.digits,"10:00:00");assert.equal(opened.from,"09:59:59");
  assert.deepEqual(opened.phases,[5,5,0,5,5,0,0,0]);
  assert.deepEqual(f.frame(1250).phases,[6,6,0,6,6,0,0,0]);
  assert.deepEqual(f.frame(1420).phases,[0,0,0,0,0,0,0,0]);
- const rows=value=>{const e=render({mode:"Clock",value,theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""})[0];return e.data.split("\n").slice(-16);};
+ const rows=value=>{const e=render({mode:"Clock",value,theme:"graphite",period:"",date:"",day:"",frontDate:false,frontSeconds:true,status:"",detail:"",footer:"",other:""})[0];return e.data.split("\n").slice(-16);};
  const a=rows(opened),old=rows({digits:"09:59:59",phases:[],moving:false}),end=rows(f.frame(1420));
- for(let y=0;y<16;y++)assert.equal(a[y].slice(48),end[y].slice(48),"seconds are pixel-exact through the flap");
- for(let y=1;y<8;y++)assert.equal(a[y].slice(1,46),old[y].slice(1,46),"top is old at the hinge");
- for(let y=10;y<15;y++)assert.equal(a[y].slice(1,46),end[y].slice(1,46),"bottom is new at the hinge");
- f.update("10:00:01",key,"off","normal",2000,true);
+ for(let y=0;y<16;y++)assert.equal(a[y].slice(51),end[y].slice(51),"seconds are pixel-exact through the flap");
+ for(let y=1;y<8;y++)assert.equal(a[y].slice(1,48),old[y].slice(1,48),"top is old at the hinge");
+ for(let y=11;y<15;y++)assert.equal(a[y].slice(1,48),end[y].slice(1,48),"bottom is new at the hinge");
+ f.update("10:00:01",key,"off","normal",2000);
  assert.equal(f.frame(2000).moving,false);
 });
 
-test("board and roll styles never animate the seconds at a clock boundary",()=>{
- for(const style of ["changed","board","roll"]){
+test("changed and board styles never animate the seconds at a clock boundary",()=>{
+ for(const style of ["changed","board"]){
   const model=new Flipper(),key="Clock|"+style+"|seconds";
-  model.update("12:09:59",key,style,"normal",0,true);
-  model.update("12:10:00",key,style,"normal",1000,true);
+  model.update("12:09:59",key,style,"normal",0);
+  model.update("12:10:00",key,style,"normal",1000);
   for(const ms of [1000,1120,1260,1419]){
    const f=model.frame(ms);
    assert.equal(f.digits.slice(-2),"00");assert.deepEqual(f.phases.slice(-2),[0,0]);
@@ -185,7 +177,7 @@ test("late whole-second HTTP replies do not rewind the millisecond clock face",(
 
 test("Graphite flips both digits of the changing pair, leaving hours still and seconds on rear",()=>{
  const f=new Flipper(),key="Clock|graphite|changed|normal|seconds";
- f.update("01:48:59",key,"changed","normal",0,true);f.update("01:49:00",key,"changed","normal",1000,true);
+ f.update("01:48:59",key,"changed","normal",0);f.update("01:49:00",key,"changed","normal",1000);
  const scene={mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
  const frame=render({...scene,value:f.frame(1260)});
  const part=(element,x,w)=>element.data.split("\n").slice(-16).map(s=>s.slice(x,x+w));
@@ -248,20 +240,20 @@ test("Ivory and Night remain unique through all minute readings in 12h and 24h",
  }
 });
 
-test("the Classic full and compact card heights distinguish 0 from 8 and show the 4 crossbar",()=>{
- for(const mode of ["Clock","Timer","Stopwatch"]){
-  const scene={mode,theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+test("all shipped timing faces distinguish 0 from 8 and keep the 4 crossbar",()=>{
+ for(const theme of faceThemes)for(const mode of ["Timer","Stopwatch"]){
+  const scene={mode,theme,period:"",date:"",day:"",frontDate:false,status:"READY",detail:"",footer:"",other:""};
   const draw=digits=>render({...scene,value:{digits,phases:[],moving:false}})[0].data;
   assert.notEqual(draw("00:00"),draw("08:08"));
-  const four=draw("04:44").split("\n").slice(-16);
-  assert.ok(four.slice(0,mode==="Clock"?8:5).some(row=>row.includes(mode==="Clock"?"3333333":"333333")));
+  assert.ok(draw("04:44").split("\n").slice(-16)[7].slice(1,27).includes("6666666"));
  }
 });
 
-test("exactly three selectable themes; prior choices map without needing stored edits",()=>{
+test("only shipped faces and motion modes are recognized; unknown values use defaults",()=>{
  assert.deepEqual(faceThemes,["graphite","ivory","night"]);
- for(const [prior,next] of [["classic","graphite"],["station","night"],["color","ivory"]])
-  assert.equal(preferences({appearance:{theme:prior}}).theme,next);
+ for(const theme of faceThemes)assert.equal(preferences({appearance:{theme}}).theme,theme);
+ assert.equal(preferences({appearance:{theme:"unknown"}}).theme,defaults.theme);
+ assert.equal(preferences({animation:{style:"unknown"}}).style,defaults.style);
  assert.equal(preferences({clock:{seconds_placement:"both"}}).secondsPlacement,"both");
  assert.equal(defaults.secondsPlacement,"rear");
 });
@@ -356,7 +348,7 @@ test("every supported Clock face preserves its fixed regions and face colors dur
   const scene={...view,theme,frontSeconds,frontDate},compact=frontSeconds||frontDate;
   for(const [old,next] of [["01:48:59","01:49:00"],["09:59:59","10:00:00"],["23:59:59","00:00:00"]]){
    const f=new Flipper(),key="Clock|"+theme+"|"+style+"|normal|seconds";
-   f.update(old,key,style,"normal",0,true);f.update(next,key,style,"normal",1000,true);
+   f.update(old,key,style,"normal",0);f.update(next,key,style,"normal",1000);
    const still=rows(scene,stable(next)),oldStill=rows(scene,stable(old));
    const used=new Set([...still.join(""),...oldStill.join("")]);
    const fixed=x=>compact?x>=51||x===24:x===36||x>=69;

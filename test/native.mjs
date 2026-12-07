@@ -22,7 +22,7 @@ await mkdir(out,{recursive:true});
 const data=await mkdtemp(join(tmpdir(),"flip-clock-native-")),checks=[];
 let s;
 const check=(condition,label)=>{assert.ok(condition,label);checks.push(label);console.log("PASS",label);};
-const base={mode:"Clock",theme:"classic",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
+const base={mode:"Clock",theme:"graphite",period:"",date:"",day:"",frontDate:false,status:"",detail:"",footer:"",other:""};
 function front(scene,value){
  const e=render({...base,...scene,value:typeof value==="string"?{digits:value,phases:[],moving:false}:value}).find(x=>x.id==="front");
  const lines=e.data.split("\n"),[w,h,n]=lines[1].split(" ").map(Number),colors=new Map();
@@ -86,7 +86,7 @@ try{
  let p=await setting({});
  await cli("app","run",id);
  check(await until(()=>clockMatches(p)),"launch uses actual device wall time");
- await shot("01-classic-clock");
+ await shot("01-graphite-start");
  await key("up");
  check(await until(()=>durationMatch("Timer","READY",["25:00"])),"wheel selects timer");
  await shot("02-timer-ready");
@@ -128,7 +128,7 @@ try{
  // A timer may finish while another view is editing. Dismissing its overlay
  // must neither select a theme nor replay the dismissing detent.
  await key("up");await key("start");await key("down");await key("ok");
- const classicPreview=async()=>{
+ const graphitePreview=async()=>{
   const stamp=await(await req("/api/time")).json(),sample=parseTimestamp(stamp.timestamp),img=await screen();
   for(let dt=-3000;dt<=3000;dt+=1000){
    const t=clockText(localTime(sample.epoch+dt,sample.offset),p);
@@ -136,17 +136,17 @@ try{
   }
   return false;
  };
- check(await until(classicPreview),"theme editor opens while timer runs");
+ check(await until(graphitePreview),"theme editor opens while timer runs");
  check(await until(()=>durationMatch("Timer","DONE",["00:00"]),16000),"timer completion overlays the theme editor");
  await key("up");
- check(await until(classicPreview),"wheel dismisses completion without changing or losing theme preview");
+ check(await until(graphitePreview),"wheel dismisses completion without changing or losing theme preview");
  await key("back");check(await until(()=>clockMatches(p)),"returns to Clock after cancelling preserved theme editor");
  p=await setting({theme:"night",show_seconds:true,seconds_placement:"both",time_format:"12h",date_placement:"both",date_format:"MM/DD/YY",date_language:"tr"});
  check(await until(()=>clockMatches(p),14000),"grouped settings apply 12h, seconds, date and Night Station");
- await shot("05-station-localized");
+ await shot("05-night-localized");
  p=await setting({theme:"ivory",time_format:"24h",date_placement:"rear",show_seconds:false,date_format:"YYYY-MM-DD",date_language:"de"});
  check(await until(()=>clockMatches(p),14000),"Ivory theme and independent date format apply");
- await shot("06-color-clock");
+ await shot("06-ivory-clock");
  await key("down");await key("start");
  check(await until(()=>durationMatch("Stopwatch","RUNNING",Array.from({length:10},(_,i)=>durationText(i*1000)))),"stopwatch restarts");
  await key("back");check(await until(async()=>await launcher()===null),"Back exits while timing is active");
@@ -185,7 +185,7 @@ try{
  await req("/api/time/timestamp?timestamp="+encodeURIComponent("2026-12-06T09:59:51"+currentOffset),"POST");
  await cli("app","run",id);
  const h=new Flipper(),hingeKey="Clock|graphite|changed|normal|seconds";
- h.update("09:59:59",hingeKey,"changed","normal",0,true);h.update("10:00:00",hingeKey,"changed","normal",1000,true);
+ h.update("09:59:59",hingeKey,"changed","normal",0);h.update("10:00:00",hingeKey,"changed","normal",1000);
  const carried={theme:"graphite",frontSeconds:true};
  const phases=[front(carried,h.frame(1080)),front(carried,h.frame(1250))];
  let sawHinge=false,sawFinal=false;
@@ -209,7 +209,7 @@ try{
  const graphite={theme:"graphite"};
  check(await until(async()=>(await screen()).equals(front(graphite,"01:48:59")),6500),"Graphite Twin draws its paired cards with no front seconds");
  const g=new Flipper(),gkey="Clock|graphite|changed|normal|seconds";
- g.update("01:48:59",gkey,"changed","normal",0,true);g.update("01:49:00",gkey,"changed","normal",1000,true);
+ g.update("01:48:59",gkey,"changed","normal",0);g.update("01:49:00",gkey,"changed","normal",1000);
  const graphitePhases=[front(graphite,g.frame(1080)),front(graphite,g.frame(1250))];
  let graphiteFlap=false,graphiteSettled=false;
  const graphiteBy=Date.now()+8500;
@@ -235,7 +235,7 @@ try{
   await cli("app","run",id);
   check(await until(()=>clockMatches(p),6500),theme+" native settled face");
   const pair=new Flipper(),pairKey="Clock|"+theme+"|changed|normal|seconds";
-  pair.update("01:48:59",pairKey,"changed","normal",0,true);pair.update("01:49:00",pairKey,"changed","normal",1000,true);
+  pair.update("01:48:59",pairKey,"changed","normal",0);pair.update("01:49:00",pairKey,"changed","normal",1000);
   const shapes=[front(face,pair.frame(1080)),front(face,pair.frame(1250))];
   let sawPair=false,landed=false;
   const end=Date.now()+9500;
