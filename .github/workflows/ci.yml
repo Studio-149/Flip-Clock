@@ -22,6 +22,11 @@ jobs:
 
       - run: npm ci
 
+      - name: Verify launcher icons regenerate unchanged
+        run: |
+          npm run assets
+          git diff --exit-code -- src/appmeta/icon_front_8x8.png src/appmeta/icon_back_11x11.png docs/icon-preview.png
+
       - run: npm run typecheck
 
       - run: npm test

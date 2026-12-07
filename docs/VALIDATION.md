@@ -10,6 +10,7 @@ The first-release cleanup removes obsolete rendering modes and pre-release alias
 | Stock emulator | 85 native checks passed on 1.5.1/API 27.16.0. Includes timing, controls, sound, state restoration, and actual display frames. |
 | Regression comparison | 6,804 settled and moving frames/element lists matched the previously audited 1.0.0 build across shipped faces, modes and speeds. The startup/time-check label now uses the common renderer. |
 | Catalog media | All 11 store PNGs matched fresh native captures byte-for-byte. The original icons and other media were retained. |
+| Asset regeneration | The launcher generator completes and reproduces both tracked icons and their preview byte-for-byte; CI enforces this. Sound and rear numeral generators also reproduced their tracked resources locally. The generator fix changes no packaged file contents. |
 
 Prior physical playtests and the owner's confirmation of the original Bahnhof chime are recorded below. A wall-clock correction can affect elapsed durations; Flip Clock does not promise calibrated timekeeping or a background alarm. See [approved scope](DECISIONS.md). No Catalog filing or publication.
 

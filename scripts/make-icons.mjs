@@ -22,7 +22,7 @@ function makeAssets(){
  const frontRows=["IIIDDIDT","IDI DIIDT".replace(" ",""),"IIIDDIDT","TTTADTTT","IDIDIIIT","IIIDIIIT","DDIDDDIT","TTTTTTTT"];
  const glyph={"0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"4":["101","101","111","001","001"],"9":["111","101","111","001","111"]};
  const pair=(a,b)=>glyph[a].map((r,y)=>"T"+r.replaceAll("1","I").replaceAll("0","D")+"DDD"+glyph[b][y].replaceAll("1","I").replaceAll("0","D")+"T");
- rearRows.splice(0,1,...pair("0","1"),"TTTTTATTTTT",...pair("4","9"));
+ const rearRows=[...pair("0","1"),"TTTTTATTTTT",...pair("4","9")];
  const front=pixels(frontRows,{I:[248,226,181,255],D:[18,25,29,255],T:[41,100,103,255],A:[255,190,64,255]});
  const rear=pixels(rearRows,{I:[244,244,244,255],D:[22,22,22,255],T:[100,100,100,255],A:[190,190,190,255]});
  const w=176,h=96,preview=new Uint8Array(w*h*4);
