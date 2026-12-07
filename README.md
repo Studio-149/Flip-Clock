@@ -2,7 +2,7 @@
 
 A little mechanical clock for your desk. Three modes and a satisfying flip.
 
-Independent, offline BUSY Bar application by Studio 149. **Version 1.0.0. Catalog candidate; not yet submitted.**
+Independent, offline BUSY Bar application by Studio 149. **Version 1.0.0. Submitted in [Catalog PR #401](https://github.com/busy-app/busy-apps-catalog/pull/401) (Clocks); awaiting review.**
 
 ![Actual native 01:49 launcher icons, enlarged](docs/icon-preview.png)
 
@@ -43,4 +43,4 @@ Clock mode reads the device clock directly in milliseconds. The local `/api/time
 
 ## Release validation
 
-See [validation](docs/VALIDATION.md) for test results and [Catalog preparation](docs/catalog/README.md) for the listing draft and native screenshots.
+See [validation](docs/VALIDATION.md) for test results and [Catalog submission](docs/catalog/README.md) for the listing and native screenshots. The submitted revision is [d326d27](https://github.com/Studio-149/Flip-Clock/commit/d326d2714274320d6e68a4375a2d4d9ccfb8e427), regardless of later documentation updates on `main`.
